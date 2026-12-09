@@ -308,7 +308,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--glass); out
 .status.err { background: var(--err-bg); color: var(--err); }
 .status.warn { background: var(--warn-bg); color: var(--warn); }
 
-.account { display: grid; grid-template-columns: 220px 1fr; gap: 40px; padding: 32px 0 56px; align-items: start; }
+.account { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; padding: 32px 0 56px; align-items: start; }
 .account nav ul { list-style: none; padding: 0; margin: 0; }
 .account nav a { display: block; padding: 9px 12px; color: var(--ink); text-decoration: none; border-radius: var(--radius); }
 .account nav a[aria-current='page'] { background: var(--paper); font-weight: 700; box-shadow: inset 3px 0 0 var(--wine); }
@@ -384,7 +384,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--glass); out
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .payinfo { grid-template-columns: 1fr; }
   .payinfo .qr { max-width: 200px; }
-  .account { grid-template-columns: 1fr; gap: 16px; }
+  .account { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* Tabulky v účtu se na mobilu skládají do řádků „popisek – hodnota“. */
+  .table.stack thead { display: none; }
+  .table.stack, .table.stack tbody, .table.stack tr, .table.stack td { display: block; }
+  .table.stack tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .table.stack td { border: 0; padding: 3px 0 3px 6.5em; position: relative; text-align: left; }
+  .table.stack td::before { content: attr(data-l); position: absolute; left: 0; width: 6em; color: var(--muted); }
   .account nav ul { display: flex; overflow-x: auto; gap: 4px; }
   .account nav a { white-space: nowrap; }
   .tiercard { grid-template-columns: 1fr; }

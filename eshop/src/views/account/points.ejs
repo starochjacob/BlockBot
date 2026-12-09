@@ -5,11 +5,11 @@
     <h1>Věrnostní body</h1>
     <p>Na účtu máte <b><%= points(overview.points) %></b> (sleva <%= czk(overview.pointsValue) %>). Úroveň <b><%= overview.current.name %></b>. <a href="/vernostni-program">Jak program funguje</a></p>
     <% if (history.length) { %>
-      <table class="table">
+      <table class="table stack">
         <thead><tr><th>Datum</th><th>Pohyb</th><th>Popis</th><th class="r">Body</th></tr></thead>
         <tbody>
           <% history.forEach(function (h) { %>
-            <tr><td><%= date(h.created_at) %></td><td><%= POINT_TYPES[h.type] || h.type %></td><td><%= h.note %></td><td class="r <%= h.points > 0 ? 'plus' : 'minus' %>"><%= h.points > 0 ? '+' : '' %><%= h.points %></td></tr>
+            <tr><td data-l="Datum"><%= date(h.created_at) %></td><td data-l="Pohyb"><%= POINT_TYPES[h.type] || h.type %></td><td data-l="Popis"><%= h.note %></td><td data-l="Body" class="r <%= h.points > 0 ? 'plus' : 'minus' %>"><%= h.points > 0 ? '+' : '' %><%= h.points %></td></tr>
           <% }) %>
         </tbody>
       </table>

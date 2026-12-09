@@ -55,11 +55,15 @@ fieldset.box legend { font-weight: 700; padding: 0 6px; }
 .mode-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
 .pager { display: flex; gap: 6px; margin-top: 16px; }
 @media (max-width: 900px) {
-  body.admin { grid-template-columns: 1fr; }
+  body.admin { grid-template-columns: minmax(0, 1fr); }
+  .admin-main, .admin-main > *, .panel { min-width: 0; }
+  /* Široké tabulky se na telefonu posouvají do strany, stránka zůstane v šířce displeje. */
+  .admin-main .table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .admin-main .table td { white-space: nowrap; }
   .admin-side { position: static; height: auto; }
   .admin-side ul { display: flex; flex-wrap: wrap; gap: 4px; }
   .admin-main { padding: 20px 16px 48px; }
-  .stats, .cols, .cols-3-1, .form-grid, .mode-options { grid-template-columns: 1fr; }
+  .stats, .cols, .cols-3-1, .form-grid, .mode-options { grid-template-columns: minmax(0, 1fr); }
   .form-grid .span-2 { grid-column: auto; }
 }
 

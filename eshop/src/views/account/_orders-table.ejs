@@ -1,13 +1,13 @@
-<table class="table">
+<table class="table stack">
   <thead><tr><th>Číslo</th><th>Datum</th><th>Stav</th><th class="r">Celkem</th><th>Doklady</th></tr></thead>
   <tbody>
     <% list.forEach(function (o) { %>
       <tr>
-        <td><a href="/objednavka/<%= o.number %>/<%= o.access_token %>"><%= o.number %></a></td>
-        <td><%= date(o.created_at) %></td>
-        <td><span class="status <%= ORDER_STATUSES[o.status].tone %>"><%= ORDER_STATUSES[o.status].customer %></span></td>
-        <td class="r num"><%= czk(o.total) %></td>
-        <td><% if (o.invoice_number) { %><a href="/faktura/<%= o.number %>/<%= o.access_token %>">Faktura <%= o.invoice_number %></a><% } else { %><span class="muted">–</span><% } %></td>
+        <td data-l="Číslo"><a href="/objednavka/<%= o.number %>/<%= o.access_token %>"><%= o.number %></a></td>
+        <td data-l="Datum"><%= date(o.created_at) %></td>
+        <td data-l="Stav"><span class="status <%= ORDER_STATUSES[o.status].tone %>"><%= ORDER_STATUSES[o.status].customer %></span></td>
+        <td class="r num" data-l="Celkem"><%= czk(o.total) %></td>
+        <td data-l="Doklady"><% if (o.invoice_number) { %><a href="/faktura/<%= o.number %>/<%= o.access_token %>">Faktura <%= o.invoice_number %></a><% } else { %><span class="muted">–</span><% } %></td>
       </tr>
     <% }) %>
   </tbody>
