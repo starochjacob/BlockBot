@@ -1,78 +1,178 @@
 <%- include('../partials/head') %>
+<% const st = stockInfo(product); const pct = salePct(product); const zoom = productZoom(product); const ss = productSrcset(product);
+   const vol = product.volume_ml ? (product.volume_ml / 1000).toLocaleString('cs-CZ') + ' l' : '';
+   const star = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 15l-5.2 2.8 1-5.9L1.5 7.8l5.9-.8z"/></svg>'; %>
 <div class="wrap">
+  <nav class="crumbs" aria-label="Drobečková navigace" style="padding-top:16px"><a href="/">Úvod</a> › <a href="/kategorie/<%= product.category_slug %>"><%= product.category_name %></a> › <%= product.name %></nav>
   <div class="product">
     <div class="product__media">
-      <% if (product.old_price && product.stock > 0) { %><span class="badge-sale">−<%= Math.round((1 - product.price / product.old_price) * 100) %>&nbsp;%</span><% } %>
-      <% const zoom = productZoom(product); const ss = productSrcset(product); %>
+      <div class="flags">
+        <% if (pct) { %><span class="flag flag--sale">−<%= pct %>&nbsp;%</span><% } %>
+        <% if (product.label === 'Novinka') { %><span class="flag flag--new">Novinka</span><% } else if (product.label) { %><span class="flag flag--tip"><%= product.label %></span><% } %>
+      </div>
       <button type="button"<% if (zoom) { %> data-zoom="<%= zoom %>"<% } else { %> disabled<% } %> aria-label="Zvětšit fotografii">
-        <img src="<%= productImage(product, 720) %>"<% if (ss) { %> srcset="<%= ss %>" sizes="(max-width: 760px) 60vw, 420px"<% } %> alt="<%= product.name %>" fetchpriority="high" width="450" height="800">
+        <img src="<%= productImage(product, 720) %>"<% if (ss) { %> srcset="<%= ss %>" sizes="(max-width: 760px) 240px, 380px"<% } %> alt="<%= product.name %>" fetchpriority="high" width="383" height="680">
         <% if (zoom) { %><span class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg>Zvětšit</span><% } %>
       </button>
     </div>
     <div>
-      <div class="crumbs"><a href="/">Úvod</a> / <a href="/kategorie/<%= product.category_slug %>"><%= product.category_name %></a></div>
-      <p class="producer"><%= product.producer %></p>
       <h1><%= product.name %></h1>
-      <p class="origin"><%= [product.region, product.country].filter(Boolean).join(', ') %><% if (product.volume_ml) { %>, <%= (product.volume_ml / 1000).toLocaleString('cs-CZ') %>&nbsp;l<% } %></p>
+      <div class="sub">
+        <a href="/vina?vinarstvi=<%= encodeURIComponent(product.producer) %>"><%= product.producer %></a>
+        <% if (reviews.length) { %><a href="#hodnoceni"><%- stars(avg) %> <%= String(avg).replace('.', ',') %> (<%= reviews.length %> <%= plural(reviews.length, 'hodnocení', 'hodnocení', 'hodnocení') %>)</a><% } else { %><a href="#hodnoceni">Zatím bez hodnocení</a><% } %>
+        <span>Kód: <%= product.code %></span>
+      </div>
       <% if (product.short_description) { %><p class="lead"><%= product.short_description %></p><% } %>
+      <ul class="keys">
+        <% [['Odrůda', product.variety], ['Ročník', product.vintage], ['Sladkost', product.sweetness], ['Přívlastek', product.quality], ['Oblast', product.region], ['Objem', vol]].forEach(function (k) { if (!k[1]) return; %>
+          <li><span><%= k[0] %></span><b><%= k[1] %></b></li>
+        <% }) %>
+      </ul>
 
       <div class="buybox">
-        <div>
-          <span class="price"><%= czk(product.price) %></span>
-          <% if (product.old_price) { %> <s class="muted"><%= czk(product.old_price) %></s><% } %>
-          <span class="vat"> vč. DPH, <%= (product.volume_ml / 1000).toLocaleString('cs-CZ') %>&nbsp;l</span>
+        <div class="priceline">
+          <span class="price<%= pct ? ' sale' : '' %>"><%= czk(product.price) %></span>
+          <% if (pct) { %><s class="was"><%= czk(product.old_price) %></s><span class="save">Ušetříte <%= czk(product.old_price - product.price) %></span><% } %>
+          <span class="vat">Cena za lahev vč. DPH, <%= unitPrice(product) %></span>
         </div>
         <% if (tierPrice) { %><p class="member">Vaše cena s věrnostní slevou <%= tier.discountPct %>&nbsp;%: <%= czk(tierPrice) %></p><% } %>
+        <p class="avail <%= st.tone %>"><%= st.text %></p>
         <% if (product.stock > 0) { %>
-          <form method="post" action="/kosik/pridat">
+          <p class="when"><% if (dispatch.shipsToday) { %>Objednejte do <%= dispatch.cutoffHour %>:00 a odešleme ještě dnes.<% } else { %>Odešleme <%= dispatch.ship %><%= /\.$/.test(dispatch.ship) ? '' : '.' %><% } %> Doručení <b><%= dispatch.delivery %></b><%= /\.$/.test(dispatch.delivery) ? '' : '.' %></p>
+          <form class="buyrow" id="buyform" method="post" action="/kosik/pridat" data-add>
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="product_id" value="<%= product.id %>">
-            <label class="visually-hidden" for="qty">Počet lahví</label>
-            <input class="qty" id="qty" type="number" name="quantity" value="1" min="1" max="<%= Math.min(99, product.stock) %>">
-            <button class="btn btn-wine" type="submit">Přidat do košíku</button>
+            <input type="hidden" name="back" value="<%= currentUrl %>">
+            <div class="stepper">
+              <button type="button" data-step="-1" aria-label="Ubrat lahev">−</button>
+              <label class="visually-hidden" for="qty">Počet lahví</label>
+              <input id="qty" type="number" name="quantity" value="1" min="1" max="<%= Math.min(99, product.stock) %>" inputmode="numeric">
+              <button type="button" data-step="1" aria-label="Přidat lahev">+</button>
+            </div>
+            <button class="btn btn-buy btn-big" type="submit">Do košíku</button>
           </form>
-          <p class="stock<%= product.stock <= 6 ? ' low' : '' %>"><%= product.stock <= 6 ? 'Poslední ' + product.stock + ' ' + plural(product.stock, 'lahev', 'lahve', 'lahví') + ' skladem' : 'Skladem, odesíláme do 24 hodin' %></p>
         <% } else { %>
-          <p class="stock out">Momentálně vyprodáno. Napište nám a dáme vědět, až bude znovu skladem.</p>
+          <div class="watch" id="hlidat">
+            <p><b>Hlídat dostupnost.</b> Pošleme jeden e-mail, až bude víno znovu skladem.</p>
+            <form method="post" action="/vino/<%= product.slug %>/hlidat">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label class="visually-hidden" for="alert-email">E-mail</label>
+              <input id="alert-email" type="email" name="email" value="<%= alertEmail %>" placeholder="Váš e-mail" autocomplete="email" required>
+              <button class="btn btn-dark" type="submit">Hlídat</button>
+            </form>
+          </div>
+        <% } %>
+        <% if (cartonPrice && product.stock > 0) { %>
+          <p class="offer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></svg>
+          <span>Při nákupu <%= sales.cartonQty %> a více lahví (libovolných) jen <b><%= czk(cartonPrice) %></b> za lahev, sleva <%= sales.cartonDiscountPct %>&nbsp;%.</span></p>
         <% } %>
         <% if (loyaltyCfg.enabled && pointsPerBottle > 0) { %>
-          <p class="earn">Za každou lahev získáte <b><%= points(pointsPerBottle) %></b><% if (!user) { %> – stačí mít <a href="/registrace">účet</a><% } %>.</p>
+          <p class="earn">Za lahev získáte <b><%= points(pointsPerBottle) %></b><% if (!user) { %>, pokud nakoupíte s <a href="/registrace">účtem</a><% } %>.</p>
         <% } %>
       </div>
+      <ul class="minis">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7h12v9H2zM14 10h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Doprava zdarma od <%= czk(freeFrom) %></span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="1"/><path d="M4 11h16M9 7V4h6v3"/></svg><span>Rozbitou lahev vyměníme zdarma</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/></svg><span>Vrácení do 14 dnů</span></li>
+      </ul>
+    </div>
+  </div>
 
-      <h2 class="visually-hidden">Parametry vína</h2>
+  <nav class="tabsnav" aria-label="Části stránky">
+    <a href="#popis">Popis</a>
+    <a href="#parametry">Parametry</a>
+    <a href="#hodnoceni">Hodnocení (<%= reviews.length %>)</a>
+  </nav>
+  <div class="pdetail">
+    <div>
+      <section id="popis">
+        <h2>O víně</h2>
+        <% if (product.description) { product.description.split(/\n{2,}/).forEach(function (para) { %><p><%= para %></p><% }) } else { %><p><%= product.short_description %></p><% } %>
+        <% if (product.food_pairing || product.serving_temp) { %>
+          <p><% if (product.food_pairing) { %><b>Hodí se k:</b> <%= product.food_pairing %>.<% } %> <% if (product.serving_temp) { %><b>Podávejte při</b> <%= product.serving_temp %>.<% } %></p>
+        <% } %>
+      </section>
+
+      <section id="hodnoceni">
+        <h2>Hodnocení zákazníků</h2>
+        <% if (reviews.length) { %>
+          <div class="reviews-head">
+            <div class="score"><b><%= String(avg).replace('.', ',') %></b><%- stars(avg).replace('class="stars"', 'class="stars big"') %><small><%= reviews.length %> <%= plural(reviews.length, 'hodnocení', 'hodnocení', 'hodnocení') %></small></div>
+            <ul class="dist">
+              <% dist.forEach(function (d) { %><li><span><%= d.rating %>&nbsp;★</span><span class="bar"><span style="width:<%= Math.round(d.n / reviews.length * 100) %>%"></span></span><span><%= d.n %>×</span></li><% }) %>
+            </ul>
+          </div>
+          <% reviews.forEach(function (r) { %>
+            <article class="review">
+              <header><b><%= r.author %></b><%- stars(r.rating) %><% if (r.verified) { %><span class="verified">Ověřený nákup</span><% } %><time datetime="<%= r.created_at.slice(0, 10) %>"><%= date(r.created_at) %></time></header>
+              <% if (r.text) { %><p><%= r.text %></p><% } %>
+              <% if (r.reply) { %><div class="reply"><b><%= shop.name %>:</b> <%= r.reply %></div><% } %>
+            </article>
+          <% }) %>
+        <% } else { %>
+          <p class="muted">Víno zatím nikdo nehodnotil.</p>
+        <% } %>
+        <% if (canReview) { %>
+          <form class="review-form" method="post" action="/vino/<%= product.slug %>/hodnoceni">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <h3>Napište hodnocení</h3>
+            <fieldset class="rate">
+              <legend class="visually-hidden">Počet hvězdiček</legend>
+              <% [5, 4, 3, 2, 1].forEach(function (n) { %>
+                <input type="radio" id="rate<%= n %>" name="rating" value="<%= n %>" required><label for="rate<%= n %>" title="<%= n %> z 5"><%- star %><span class="visually-hidden"><%= n %> z 5</span></label>
+              <% }) %>
+            </fieldset>
+            <div class="field">
+              <label for="review-text">Jak vám víno chutnalo? (nepovinné)</label>
+              <textarea id="review-text" name="text" maxlength="2000"></textarea>
+            </div>
+            <button class="btn btn-dark" type="submit">Odeslat hodnocení</button>
+          </form>
+        <% } else if (ownReview && ownReview.status === 'pending') { %>
+          <p class="notice">Vaše hodnocení čeká na schválení.</p>
+        <% } else if (!user) { %>
+          <p class="review-form">Hodnocení mohou psát přihlášení zákazníci. <a href="/prihlaseni?zpet=<%= encodeURIComponent('/vino/' + product.slug) %>">Přihlásit se</a></p>
+        <% } %>
+      </section>
+    </div>
+    <section id="parametry">
+      <h2>Parametry</h2>
       <dl class="sheet">
         <% [
           ['Odrůda', product.variety],
           ['Ročník', product.vintage],
-          ['Kategorie', product.quality],
+          ['Přívlastek', product.quality],
           ['Sladkost', product.sweetness],
           ['Vinařství', product.producer],
           ['Oblast', [product.region, product.country].filter(Boolean).join(', ')],
+          ['Objem', vol],
           ['Alkohol', product.alcohol ? String(product.alcohol).replace('.', ',') + ' % obj.' : ''],
           ['Zbytkový cukr', product.residual_sugar != null ? String(product.residual_sugar).replace('.', ',') + ' g/l' : ''],
           ['Kyseliny', product.acidity != null ? String(product.acidity).replace('.', ',') + ' g/l' : ''],
           ['Teplota podávání', product.serving_temp],
-          ['Hodí se k', product.food_pairing],
+          ['Cena za litr', unitPrice(product)],
+          ['EAN', product.ean],
           ['Kód', product.code]
         ].forEach(function (r) { if (r[1] === null || r[1] === undefined || r[1] === '') return; %>
           <dt><%= r[0] %></dt><dd><%= r[1] %></dd>
         <% }) %>
       </dl>
-      <% if (product.description) { %>
-        <h2>O víně</h2>
-        <% product.description.split(/\n{2,}/).forEach(function (para) { %><p><%= para %></p><% }) %>
-      <% } %>
-    </div>
+    </section>
   </div>
 
   <% if (related.length) { %>
   <section class="section" aria-labelledby="dalsi">
-    <div class="section-head"><h2 id="dalsi">Další <%= product.category_name.toLowerCase() %></h2></div>
-    <div class="grid">
+    <div class="section-head"><h2 id="dalsi">Zákazníci také kupují</h2></div>
+    <div class="row">
       <% related.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
     </div>
   </section>
   <% } %>
 </div>
+<% if (product.stock > 0) { %>
+<div class="buybar" data-buybar aria-hidden="true">
+  <span class="price<%= pct ? ' sale' : '' %>"><%= czk(product.price) %></span>
+  <button class="btn btn-buy" type="submit" form="buyform" tabindex="-1">Do košíku</button>
+</div>
+<% } %>
 <%- include('../partials/foot') %>

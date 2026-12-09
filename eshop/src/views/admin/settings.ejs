@@ -19,7 +19,8 @@
       <div class="field span-4"><label for="registry">Zápis v rejstříku</label><input id="registry" name="registry" value="<%= s.shop.registry %>" placeholder="Zapsáno v obchodním rejstříku vedeném Krajským soudem v Brně, oddíl C, vložka …"></div>
       <div class="field span-2"><label for="bankAccount">Číslo účtu (zobrazí se zákazníkovi)</label><input id="bankAccount" name="bankAccount" value="<%= s.shop.bankAccount %>" placeholder="123456789/0800"></div>
       <div class="field span-2<%= s.shop.iban && !ibanValid ? ' has-error' : '' %>"><label for="iban">IBAN pro QR platbu</label><input id="iban" name="iban" value="<%= s.shop.iban %>" placeholder="CZ.."><% if (s.shop.iban && !ibanValid) { %><div class="error">IBAN nemá platný kontrolní součet – QR kód se nezobrazí.</div><% } else { %><div class="hint">Bez platného IBANu se QR platba nezobrazí.</div><% } %></div>
-      <div class="field span-4"><label for="pickupAddress">Osobní odběr – adresa a otevírací doba</label><input id="pickupAddress" name="pickupAddress" value="<%= s.shop.pickupAddress %>"></div>
+      <div class="field span-2"><label for="pickupAddress">Osobní odběr – adresa a otevírací doba</label><input id="pickupAddress" name="pickupAddress" value="<%= s.shop.pickupAddress %>"></div>
+      <div class="field span-2"><label for="hours">Kdy zvedáte telefon</label><input id="hours" name="hours" value="<%= s.shop.hours || '' %>" placeholder="po–pá 9–17 h"><div class="hint">Zobrazí se v hlavičce a patičce u telefonu.</div></div>
     </div>
   </fieldset>
   <fieldset class="box">
@@ -70,6 +71,41 @@
       </tbody>
     </table>
     <p class="small muted">Prázdné pole „Forma úhrady v POHODĚ“ = posílá se standardní typ (<i>draft</i> převodem, <i>delivery</i> dobírka, <i>cash</i> hotově). Vyplňte zkratku, pokud v POHODĚ používáte vlastní formy úhrady.</p>
+  </fieldset>
+  <fieldset class="box" id="prodej">
+    <legend>Prodej</legend>
+    <div class="form-grid">
+      <div class="field"><label for="cartonQty">Sleva za karton od (lahví)</label><input id="cartonQty" name="cartonQty" value="<%= s.sales.cartonQty %>" inputmode="numeric"><div class="hint">0 = sleva za karton vypnutá.</div></div>
+      <div class="field"><label for="cartonDiscountPct">Sleva za karton (%)</label><input id="cartonDiscountPct" name="cartonDiscountPct" value="<%= s.sales.cartonDiscountPct %>" inputmode="decimal"><div class="hint">Sčítá se se slevou věrnostní úrovně.</div></div>
+      <div class="field"><label for="cutoffHour">Objednávky do (hodina) odesíláme týž den</label><input id="cutoffHour" name="cutoffHour" value="<%= s.sales.cutoffHour %>" inputmode="numeric"><div class="hint">Podle toho se počítá „odešleme dnes/zítra“ a datum doručení (svátky se přeskakují).</div></div>
+      <div class="field">
+        <span class="label">Hodnocení</span>
+        <label class="check"><input type="checkbox" name="reviewsAutoPublishVerified" value="1"<% if (s.sales.reviewsAutoPublishVerified) { %> checked<% } %>><span>Hodnocení od ověřených kupujících zveřejnit hned</span></label>
+        <div class="hint">Ostatní čekají na schválení v sekci Hodnocení.</div>
+      </div>
+      <div class="field">
+        <span class="label">Odběr novinek</span>
+        <label class="check"><input type="checkbox" name="newsletterCoupon" value="1"<% if (s.sales.newsletterCoupon) { %> checked<% } %>><span>Za přihlášení dát slevový kód</span></label>
+      </div>
+      <div class="field"><label for="newsletterValue">Výše slevy</label><div style="display:flex;gap:6px"><input id="newsletterValue" name="newsletterValue" value="<%= s.sales.newsletterValue %>" inputmode="decimal"><select name="newsletterKind" aria-label="Druh slevy" style="max-width:90px"><option value="percent"<% if (s.sales.newsletterKind !== 'amount') { %> selected<% } %>>%</option><option value="amount"<% if (s.sales.newsletterKind === 'amount') { %> selected<% } %>>Kč</option></select></div></div>
+      <div class="field"><label for="newsletterMinTotal">Kód platí od nákupu (Kč)</label><input id="newsletterMinTotal" name="newsletterMinTotal" value="<%= s.sales.newsletterMinTotal %>" inputmode="numeric"></div>
+      <div class="field"><label for="newsletterValidDays">Platnost kódu (dní)</label><input id="newsletterValidDays" name="newsletterValidDays" value="<%= s.sales.newsletterValidDays %>" inputmode="numeric"></div>
+    </div>
+  </fieldset>
+  <fieldset class="box" id="integrace">
+    <legend>Platba kartou, Zásilkovna a srovnávače</legend>
+    <div class="form-grid">
+      <div class="field span-2"><label for="comgateMerchant">Comgate: identifikátor e-shopu (merchant)</label><input id="comgateMerchant" name="comgateMerchant" value="<%= s.integrations.comgateMerchant %>" inputmode="numeric">
+        <div class="hint"><% if (comgateSecret) { %>Heslo (COMGATE_SECRET) je v .env nastavené.<% } else { %><b>Chybí heslo COMGATE_SECRET v souboru .env</b>, bez něj se platba kartou nenabízí.<% } %></div></div>
+      <div class="field span-2">
+        <span class="label">Režim</span>
+        <label class="check"><input type="checkbox" name="comgateTest" value="1"<% if (s.integrations.comgateTest) { %> checked<% } %>><span>Testovací platby (nic se nestrhne)</span></label>
+      </div>
+      <div class="field span-4 small">V klientském portálu Comgate nastavte: URL pro předání výsledku <code><%= baseUrl %>/platba/comgate/notifikace</code>, návratové URL (zaplaceno, zrušeno i nevyřízeno) <code><%= baseUrl %>/platba/navrat?id=${id}&amp;refId=${refId}</code> a povolte IP adresu serveru.</div>
+      <div class="field span-2"><label for="packetaApiKey">Zásilkovna: API klíč</label><input id="packetaApiKey" name="packetaApiKey" value="<%= s.integrations.packetaApiKey %>" autocomplete="off"><div class="hint">S klíčem si zákazník vybere výdejní místo na mapě. Bez klíče ho napíše ručně.</div></div>
+      <div class="field span-2"><label for="heurekaCategory">Kategorie pro Heureku</label><input id="heurekaCategory" name="heurekaCategory" value="<%= s.integrations.heurekaCategory %>"></div>
+      <div class="field span-4 small">Feedy pro srovnávače: Heureka <code><%= baseUrl %>/feed/heureka.xml</code>, Zboží.cz <code><%= baseUrl %>/feed/zbozi.xml</code>, Google Merchant <code><%= baseUrl %>/feed/google.xml</code>. Mapa stránek pro vyhledávače: <code><%= baseUrl %>/sitemap.xml</code>.</div>
+    </div>
   </fieldset>
   <fieldset class="box" id="email">
     <legend>E-maily</legend>

@@ -6,6 +6,8 @@
 //  - celková částka se zaokrouhluje matematicky na celé koruny (math2one).
 const settings = require('./settings');
 const loyalty = require('./loyalty');
+const coupons = require('./coupons');
+const gateway = require('./comgate');
 
 function shippingMethods() {
   return settings.get().shipping.methods.filter((m) => m.active);
@@ -14,7 +16,8 @@ function shippingMethods() {
 function paymentMethods(shippingCode) {
   return settings
     .get()
-    .payment.methods.filter((m) => m.active && (!shippingCode || !m.allowedShipping?.length || m.allowedShipping.includes(shippingCode)));
+    .payment.methods.filter((m) => m.active && (!m.gateway || gateway.configured()))
+    .filter((m) => !shippingCode || !m.allowedShipping?.length || m.allowedShipping.includes(shippingCode));
 }
 
 function findShipping(code) {
@@ -27,22 +30,31 @@ function findPayment(code, shippingCode) {
 
 /**
  * @param {Array<{product: object, quantity: number}>} lines
- * @param {object} opts { user, shippingCode, paymentCode, pointsRequested }
+ * @param {object} opts { user, shippingCode, paymentCode, pointsRequested, couponCode, email }
+ *
+ * Pořadí slev: věrnostní úroveň + množstevní sleva (procenta na řádcích zboží),
+ * pak slevový kód a body (samostatné záporné řádky), nakonec doprava a platba.
  */
-function calculate(lines, { user = null, shippingCode = null, paymentCode = null, pointsRequested = 0 } = {}) {
+function calculate(lines, { user = null, shippingCode = null, paymentCode = null, pointsRequested = 0, couponCode = '', email = '' } = {}) {
   const s = settings.get();
   const tier = s.loyalty.enabled && user ? loyalty.tierFor(user) : null;
-  const discountPct = tier?.discountPct || 0;
+  const tierPct = tier?.discountPct || 0;
 
-  const items = lines.map(({ product, quantity }) => {
-    const gross = product.price * quantity;
+  const quantity = lines.reduce((sum, l) => sum + l.quantity, 0);
+  const cartonQty = Number(s.sales.cartonQty) || 0;
+  const cartonActive = cartonQty > 0 && Number(s.sales.cartonDiscountPct) > 0;
+  const cartonPct = cartonActive && quantity >= cartonQty ? Number(s.sales.cartonDiscountPct) : 0;
+  const discountPct = Math.min(90, tierPct + cartonPct);
+
+  const items = lines.map(({ product, quantity: q }) => {
+    const gross = product.price * q;
     const lineTotal = Math.round(gross * (1 - discountPct / 100));
     return {
       product,
       productId: product.id,
       code: product.code,
       name: product.name,
-      quantity,
+      quantity: q,
       unitPrice: product.price,
       vatRate: product.vat_rate,
       discountPct,
@@ -53,34 +65,52 @@ function calculate(lines, { user = null, shippingCode = null, paymentCode = null
 
   const itemsTotal = items.reduce((sum, i) => sum + i.gross, 0);
   const goodsAfterTier = items.reduce((sum, i) => sum + i.lineTotal, 0);
-  const tierDiscount = itemsTotal - goodsAfterTier;
+  const lineDiscount = itemsTotal - goodsAfterTier;
+  // Rozdělení slevy na řádcích mezi věrnostní a množstevní (jen pro zobrazení a doklady).
+  const tierDiscount = !cartonPct ? lineDiscount : !tierPct ? 0 : Math.round((lineDiscount * tierPct) / discountPct);
+  const qtyDiscount = lineDiscount - tierDiscount;
 
-  const maxPoints = loyalty.maxRedeemable(user, goodsAfterTier);
+  const couponResult = coupons.evaluate(couponCode, goodsAfterTier, { email });
+  const couponDiscount = couponResult.error ? 0 : couponResult.discount;
+  const goodsAfterCoupon = goodsAfterTier - couponDiscount;
+
+  const maxPoints = loyalty.maxRedeemable(user, goodsAfterCoupon);
   const pointsUsed = Math.max(0, Math.min(Math.floor(Number(pointsRequested) || 0), maxPoints));
   const pointsDiscount = pointsUsed * s.loyalty.pointValue;
 
   const shipping = shippingCode ? findShipping(shippingCode) : null;
-  const freeShipping = Boolean(shipping?.freeEligible && goodsAfterTier >= s.shipping.freeFrom);
+  const freeShipping = Boolean(shipping?.freeEligible && goodsAfterCoupon >= s.shipping.freeFrom);
   const shippingPrice = shipping ? (freeShipping ? 0 : shipping.price) : 0;
 
   const payment = paymentCode ? findPayment(paymentCode, shippingCode) : null;
   const paymentPrice = payment ? payment.price : 0;
 
-  const subtotal = goodsAfterTier - pointsDiscount + shippingPrice + paymentPrice;
+  const subtotal = goodsAfterCoupon - pointsDiscount + shippingPrice + paymentPrice;
   const total = Math.round(subtotal / 100) * 100;
   const rounding = total - subtotal;
 
-  const pointsEarned = user ? loyalty.pointsForPurchase(goodsAfterTier - pointsDiscount, tier) : 0;
-  const pointsIfRegistered = loyalty.pointsForPurchase(goodsAfterTier - pointsDiscount, loyalty.tiers()[0]);
+  const pointsEarned = user ? loyalty.pointsForPurchase(goodsAfterCoupon - pointsDiscount, tier) : 0;
+  const pointsIfRegistered = loyalty.pointsForPurchase(goodsAfterCoupon - pointsDiscount, loyalty.tiers()[0]);
 
   return {
     items,
-    quantity: items.reduce((sum, i) => sum + i.quantity, 0),
+    quantity,
     itemsTotal,
     tier,
+    tierPct,
     discountPct,
     tierDiscount,
+    cartonQty: cartonActive ? cartonQty : 0,
+    cartonPct,
+    cartonOfferPct: cartonActive ? Number(s.sales.cartonDiscountPct) : 0,
+    cartonMissing: cartonActive && !cartonPct ? cartonQty - quantity : 0,
+    qtyDiscount,
     goodsAfterTier,
+    coupon: couponResult.coupon && !couponResult.error ? couponResult.coupon : null,
+    couponCode: couponResult.code || '',
+    couponError: couponResult.error,
+    couponDiscount,
+    goodsAfterCoupon,
     maxPoints,
     pointsUsed,
     pointsDiscount,
@@ -88,7 +118,7 @@ function calculate(lines, { user = null, shippingCode = null, paymentCode = null
     shippingPrice,
     freeShipping,
     freeShippingFrom: s.shipping.freeFrom,
-    remainingForFreeShipping: Math.max(0, s.shipping.freeFrom - goodsAfterTier),
+    remainingForFreeShipping: Math.max(0, s.shipping.freeFrom - goodsAfterCoupon),
     payment,
     paymentPrice,
     subtotal,

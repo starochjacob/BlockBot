@@ -1,0 +1,48 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Slevové kódy</h1></div>
+<div class="filterbar">
+  <a class="pill" href="/admin/kupony"<% if (source === 'admin') { %> aria-current="true"<% } %>>Vytvořené ručně</a>
+  <a class="pill" href="/admin/kupony?zdroj=newsletter"<% if (source === 'newsletter') { %> aria-current="true"<% } %>>Uvítací kódy z odběru novinek</a>
+</div>
+<div class="cols-3-1">
+  <div class="panel" style="padding:0">
+    <table class="table">
+      <thead><tr><th>Kód</th><th>Sleva</th><th>Podmínky</th><th>Platnost</th><th class="r">Použito</th><th class="r">Sleva celkem</th><th></th></tr></thead>
+      <tbody>
+        <% if (!list.length) { %><tr><td colspan="7" class="muted">Zatím žádné kódy.</td></tr><% } %>
+        <% list.forEach(function (c) { %>
+          <tr class="<%= c.active ? '' : 'inactive' %>">
+            <td><b><%= c.code %></b><% if (c.note) { %><div class="muted small"><%= c.note %></div><% } %></td>
+            <td><%= c.kind === 'amount' ? czk(c.value) : c.value + ' %' %></td>
+            <td class="small"><%= c.min_total ? 'od ' + czk(c.min_total) : 'bez minima' %><%= c.once_per_email ? ', 1× na e-mail' : '' %><%= c.max_uses != null ? ', max. ' + c.max_uses + '×' : '' %></td>
+            <td class="small"><%= c.valid_from ? 'od ' + date(c.valid_from) : '' %> <%= c.valid_to ? 'do ' + date(c.valid_to) : '' %><%= !c.valid_from && !c.valid_to ? 'bez omezení' : '' %></td>
+            <td class="r"><%= c.used %></td>
+            <td class="r num"><%= czk(c.given) %></td>
+            <td class="r">
+              <form method="post" action="/admin/kupony/<%= c.id %>/aktivni">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="linkbtn small" type="submit"><%= c.active ? 'Vypnout' : 'Zapnout' %></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <form class="box" method="post" action="/admin/kupony" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2 style="font-size:var(--fs-md)">Nový kód</h2>
+    <div class="field<%= errors.code ? ' has-error' : '' %>"><label for="code">Kód</label><input id="code" name="code" value="<%= values.code || '' %>" placeholder="VANOCE10" autocapitalize="characters"><% if (errors.code) { %><div class="error"><%= errors.code %></div><% } %></div>
+    <div class="field<%= errors.value ? ' has-error' : '' %>"><label for="value">Sleva</label><div style="display:flex;gap:6px"><input id="value" name="value" value="<%= values.value || '' %>" inputmode="decimal"><select name="kind" aria-label="Druh slevy" style="max-width:90px"><option value="percent">%</option><option value="amount"<% if (values.kind === 'amount') { %> selected<% } %>>Kč</option></select></div><% if (errors.value) { %><div class="error"><%= errors.value %></div><% } %><div class="hint">Procenta se počítají z ceny zboží po věrnostní a množstevní slevě.</div></div>
+    <div class="field"><label for="min_total">Platí od nákupu (Kč)</label><input id="min_total" name="min_total" value="<%= values.min_total || '' %>" inputmode="numeric" placeholder="bez minima"></div>
+    <div class="grid-2">
+      <div class="field"><label for="valid_from">Od</label><input id="valid_from" type="date" name="valid_from" value="<%= values.valid_from || '' %>"></div>
+      <div class="field"><label for="valid_to">Do</label><input id="valid_to" type="date" name="valid_to" value="<%= values.valid_to || '' %>"></div>
+    </div>
+    <div class="field"><label for="max_uses">Kolikrát celkem</label><input id="max_uses" name="max_uses" value="<%= values.max_uses || '' %>" inputmode="numeric" placeholder="neomezeně"></div>
+    <label class="check"><input type="checkbox" name="once_per_email" value="1"<% if (values.once_per_email === '1') { %> checked<% } %>><span>Jeden zákazník (e-mail) jen jednou</span></label>
+    <div class="field"><label for="note">Poznámka pro vás</label><input id="note" name="note" value="<%= values.note || '' %>" placeholder="Vánoční newsletter 2026"></div>
+    <button class="btn btn-wine btn-block" type="submit">Vytvořit kód</button>
+  </form>
+</div>
+<%- include('_bottom') %>

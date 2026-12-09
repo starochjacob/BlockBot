@@ -38,6 +38,7 @@
         <thead><tr><th>Položka</th><th>Kód</th><th class="r">Počet</th><th class="r">Cena / ks</th><th class="r">Sleva</th><th class="r">Celkem</th></tr></thead>
         <tbody>
           <% items.forEach(function (i) { %><tr><td><%= i.name %></td><td class="small nowrap"><%= i.code %></td><td class="r"><%= i.quantity %></td><td class="r num"><%= czk(i.unit_price) %></td><td class="r"><%= i.discount_pct ? i.discount_pct + ' %' : '' %></td><td class="r num"><%= czk(i.line_total) %></td></tr><% }) %>
+          <% if (order.coupon_discount) { %><tr><td colspan="5">Slevový kód <%= order.coupon_code %></td><td class="r num">−<%= czk(order.coupon_discount) %></td></tr><% } %>
           <% if (order.points_discount) { %><tr><td colspan="5">Věrnostní body (<%= order.points_used %>)</td><td class="r num">−<%= czk(order.points_discount) %></td></tr><% } %>
           <tr><td colspan="5"><%= order.shipping_label %><% if (order.pickup_point) { %> – <%= order.pickup_point %><% } %></td><td class="r num"><%= czk(order.shipping_price) %></td></tr>
           <tr><td colspan="5"><%= order.payment_label %></td><td class="r num"><%= czk(order.payment_price) %></td></tr>
@@ -100,6 +101,7 @@
       <dl class="kv">
         <dt>Úroveň</dt><dd><%= order.tier_code || '–' %><% if (order.tier_discount_pct) { %> (<%= order.tier_discount_pct %> %)<% } %></dd>
         <dt>Sleva úrovně</dt><dd><%= czk(order.tier_discount) %></dd>
+        <% if (order.qty_discount) { %><dt>Množstevní sleva</dt><dd><%= czk(order.qty_discount) %> (<%= order.qty_discount_pct %> %)</dd><% } %>
         <dt>Uplatněné body</dt><dd><%= order.points_used %></dd>
         <dt>Body za nákup</dt><dd><%= order.points_earned %> <%= order.points_credited ? '(připsáno)' : order.user_id ? '(čeká)' : '' %></dd>
       </dl>

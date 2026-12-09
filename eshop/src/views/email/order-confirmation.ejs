@@ -5,6 +5,7 @@
 <% items.forEach(function (i) { %>
 <tr><td style="border-bottom:1px solid #e3e7e0"><%= i.quantity %>× <%= i.name %></td><td align="right" style="border-bottom:1px solid #e3e7e0;white-space:nowrap"><%= czk(i.line_total) %></td></tr>
 <% }) %>
+<% if (order.coupon_discount) { %><tr><td style="border-bottom:1px solid #e3e7e0">Slevový kód <%= order.coupon_code %></td><td align="right" style="border-bottom:1px solid #e3e7e0">−<%= czk(order.coupon_discount) %></td></tr><% } %>
 <% if (order.points_discount) { %><tr><td style="border-bottom:1px solid #e3e7e0">Uplatněné body (<%= order.points_used %>)</td><td align="right" style="border-bottom:1px solid #e3e7e0">−<%= czk(order.points_discount) %></td></tr><% } %>
 <tr><td style="border-bottom:1px solid #e3e7e0"><%= order.shipping_label %><% if (order.pickup_point) { %><br><span style="color:#5a6860"><%= order.pickup_point %></span><% } %></td><td align="right" style="border-bottom:1px solid #e3e7e0"><%= order.shipping_price ? czk(order.shipping_price) : 'zdarma' %></td></tr>
 <tr><td style="border-bottom:1px solid #e3e7e0"><%= order.payment_label %></td><td align="right" style="border-bottom:1px solid #e3e7e0"><%= order.payment_price ? czk(order.payment_price) : 'zdarma' %></td></tr>
@@ -19,6 +20,9 @@
 Variabilní symbol: <b><%= order.variable_symbol %></b>
 <% if (qrCid) { %><br><img src="cid:<%= qrCid %>" width="180" height="180" alt="QR platba" style="margin-top:10px"><% } %>
 </div>
+<% } %>
+<% if (order.payment_method === 'karta' && !order.paid_at) { %>
+<p>Platbu kartou dokončíte na platební bráně. Pokud se platba nepovedla nebo jste ji přerušili, zaplatit můžete znovu na <a href="<%= url %>" style="color:#7b1d2e">stránce objednávky</a>.</p>
 <% } %>
 <% if (order.points_earned && order.user_id) { %><p>Po doručení vám připíšeme <b><%= points(order.points_earned) %></b>.</p><% } %>
 <p><a href="<%= url %>" style="color:#7a1f2b">Zobrazit objednávku</a></p>

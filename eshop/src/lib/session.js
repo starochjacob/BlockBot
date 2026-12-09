@@ -100,8 +100,10 @@ function middleware(req, res, next) {
   };
 
   // Přihlášení: nové ID session (ochrana proti session fixation), data se přenesou.
+  // Vrací uloženou adresu, kam se má zákazník po přihlášení vrátit (pokladna, hodnocení vína).
   req.login = (user) => {
     const keep = { ...req.session };
+    const returnTo = keep.returnTo;
     delete keep.returnTo;
     db.run('DELETE FROM sessions WHERE id = ?', [req.sessionId]);
     keep.csrf = crypto.randomBytes(24).toString('base64url');
@@ -109,6 +111,7 @@ function middleware(req, res, next) {
     req.session = keep;
     req.user = user;
     db.run("UPDATE users SET last_login_at = datetime('now') WHERE id = ?", [user.id]);
+    return returnTo;
   };
   // Odhlášení: session se zahodí celá (včetně košíku – sdílený počítač).
   req.logout = () => {

@@ -1,0 +1,11 @@
+<%- include('_top') %>
+<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 12px">Děkujeme za přihlášení k novinkám</h1>
+<% if (coupon) { %>
+<p>Slíbená sleva na první nákup:</p>
+<p style="font-size:22px;font-weight:bold;letter-spacing:1px;border:2px dashed #7b1d2e;display:inline-block;padding:6px 14px;margin:4px 0 12px"><%= coupon.code %></p>
+<p>Sleva <%= describe %> na nákup vína<% if (coupon.min_total) { %> od <%= czk(coupon.min_total) %><% } %>, jednou na e-mail. Kód zadejte v košíku do pole „Slevový kód“, platí do <%= date(coupon.valid_to) %>.</p>
+<% } %>
+<p>Jednou za dva týdny vám pošleme nová vína, akce a tipy, co k čemu otevřít.</p>
+<p><a href="<%= baseUrl %>/vina" style="color:#7b1d2e">Prohlédnout nabídku</a></p>
+<p style="color:#777;font-size:12px">Odběr zrušíte jedním kliknutím: <a href="<%= baseUrl %>/newsletter/odhlasit/<%= token %>" style="color:#777">odhlásit odběr</a>.</p>
+<%- include('_bottom') %>

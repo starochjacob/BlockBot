@@ -10,8 +10,29 @@ function open(file = config.dbFile) {
   if (db) return db;
   db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  migrate(db);
   db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
   return db;
+}
+
+// Sloupce přidané v novějších verzích – starší databáze je dostanou při startu.
+const ADDED_COLUMNS = [
+  ['products', 'label', "TEXT NOT NULL DEFAULT ''"],
+  ['orders', 'pickup_point_id', "TEXT NOT NULL DEFAULT ''"],
+  ['orders', 'qty_discount_pct', 'REAL NOT NULL DEFAULT 0'],
+  ['orders', 'qty_discount', 'INTEGER NOT NULL DEFAULT 0'],
+  ['orders', 'coupon_code', "TEXT NOT NULL DEFAULT ''"],
+  ['orders', 'coupon_discount', 'INTEGER NOT NULL DEFAULT 0'],
+  ['orders', 'payment_trans_id', "TEXT NOT NULL DEFAULT ''"],
+  ['orders', 'payment_url', "TEXT NOT NULL DEFAULT ''"],
+  ['orders', 'payment_state', "TEXT NOT NULL DEFAULT ''"],
+];
+
+function migrate(d) {
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const cols = d.prepare(`PRAGMA table_info(${table})`).all();
+    if (cols.length && !cols.some((c) => c.name === column)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
 }
 
 function conn() {

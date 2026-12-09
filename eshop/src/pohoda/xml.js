@@ -94,7 +94,7 @@ const rateVAT = (rate, vatPayer) => {
   return 'none';
 };
 
-// Řádky dokladu: zboží (se slevou úrovně), body, doprava, platba.
+// Řádky dokladu: zboží (se slevou úrovně a množstevní slevou), slevový kód, body, doprava, platba.
 function documentLines(order, items, cfg, prefix) {
   const vatPayer = Boolean(order.vat_payer);
   const lines = [];
@@ -130,6 +130,7 @@ function documentLines(order, items, cfg, prefix) {
       el(`${prefix}:code`, code),
     ].join('');
 
+  if (order.coupon_discount > 0) lines.push(extra(`Slevový kód ${order.coupon_code}`, -order.coupon_discount, 'KUPON'));
   if (order.points_discount > 0) lines.push(extra(`Věrnostní body (${order.points_used} b.)`, -order.points_discount, 'BODY'));
   lines.push(extra(`Doprava: ${order.shipping_label}`, order.shipping_price, 'DOPRAVA'));
   if (order.payment_price > 0) lines.push(extra(`Platba: ${order.payment_label}`, order.payment_price, 'PLATBA'));
@@ -145,8 +146,9 @@ function summary(prefix) {
 function customerNote(order) {
   const parts = [];
   if (order.note) parts.push(`Poznámka zákazníka: ${order.note}`);
-  if (order.pickup_point) parts.push(`Výdejní místo: ${order.pickup_point}`);
+  if (order.pickup_point) parts.push(`Výdejní místo: ${order.pickup_point}${order.pickup_point_id ? ` (ID ${order.pickup_point_id})` : ''}`);
   if (order.tier_discount_pct) parts.push(`Věrnostní sleva ${order.tier_discount_pct} % (úroveň ${order.tier_code})`);
+  if (order.qty_discount_pct) parts.push(`Množstevní sleva ${order.qty_discount_pct} % (karton)`);
   return parts.join('\n');
 }
 

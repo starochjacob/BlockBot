@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS products (
   stock             INTEGER NOT NULL DEFAULT 0,
   image             TEXT,
   featured          INTEGER NOT NULL DEFAULT 0,
+  label             TEXT NOT NULL DEFAULT '',           -- štítek na kartě: Novinka, Tip sommeliéra…
   active            INTEGER NOT NULL DEFAULT 1,
   created_at        TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
@@ -118,6 +119,7 @@ CREATE TABLE IF NOT EXISTS orders (
   ship_zip          TEXT NOT NULL DEFAULT '',
   ship_country      TEXT NOT NULL DEFAULT 'CZ',
   pickup_point      TEXT NOT NULL DEFAULT '',
+  pickup_point_id   TEXT NOT NULL DEFAULT '',             -- ID výdejního místa Zásilkovny (z widgetu)
   shipping_method   TEXT NOT NULL,
   shipping_label    TEXT NOT NULL,
   shipping_price    INTEGER NOT NULL DEFAULT 0,
@@ -128,6 +130,10 @@ CREATE TABLE IF NOT EXISTS orders (
   tier_code         TEXT,
   tier_discount_pct REAL NOT NULL DEFAULT 0,
   tier_discount     INTEGER NOT NULL DEFAULT 0,
+  qty_discount_pct  REAL NOT NULL DEFAULT 0,              -- množstevní sleva (karton)
+  qty_discount      INTEGER NOT NULL DEFAULT 0,
+  coupon_code       TEXT NOT NULL DEFAULT '',
+  coupon_discount   INTEGER NOT NULL DEFAULT 0,
   points_used       INTEGER NOT NULL DEFAULT 0,
   points_discount   INTEGER NOT NULL DEFAULT 0,
   points_earned     INTEGER NOT NULL DEFAULT 0,
@@ -146,6 +152,9 @@ CREATE TABLE IF NOT EXISTS orders (
   pohoda_order_number   TEXT,
   pohoda_invoice_state  TEXT,
   pohoda_invoice_number TEXT,
+  payment_trans_id  TEXT NOT NULL DEFAULT '',             -- platební brána: ID transakce
+  payment_url       TEXT NOT NULL DEFAULT '',             -- platební brána: odkaz na zaplacení
+  payment_state     TEXT NOT NULL DEFAULT '',             -- platební brána: PENDING | PAID | CANCELLED
   paid_at           TEXT,
   shipped_at        TEXT,
   completed_at      TEXT,
@@ -205,3 +214,74 @@ CREATE TABLE IF NOT EXISTS pohoda_jobs (
   updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS pohoda_jobs_status ON pohoda_jobs(status, next_attempt_at);
+
+-- Hodnocení vín od zákazníků (zveřejní se po schválení, ověřený nákup hned)
+CREATE TABLE IF NOT EXISTS reviews (
+  id          INTEGER PRIMARY KEY,
+  product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  author      TEXT NOT NULL,
+  rating      INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  text        TEXT NOT NULL DEFAULT '',
+  verified    INTEGER NOT NULL DEFAULT 0,                 -- autor víno u nás koupil
+  status      TEXT NOT NULL DEFAULT 'pending',            -- pending | published | hidden
+  reply       TEXT NOT NULL DEFAULT '',                   -- odpověď obchodu
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS reviews_product ON reviews(product_id, status);
+
+-- Slevové kódy
+CREATE TABLE IF NOT EXISTS coupons (
+  id             INTEGER PRIMARY KEY,
+  code           TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  kind           TEXT NOT NULL DEFAULT 'percent',         -- percent | amount
+  value          INTEGER NOT NULL,                        -- procenta, nebo haléře
+  min_total      INTEGER NOT NULL DEFAULT 0,              -- minimální hodnota zboží (haléře)
+  valid_from     TEXT,                                    -- YYYY-MM-DD
+  valid_to       TEXT,
+  max_uses       INTEGER,                                 -- NULL = bez omezení
+  once_per_email INTEGER NOT NULL DEFAULT 1,
+  source         TEXT NOT NULL DEFAULT 'admin',           -- admin | newsletter
+  note           TEXT NOT NULL DEFAULT '',
+  active         INTEGER NOT NULL DEFAULT 1,
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Odběratelé novinek
+CREATE TABLE IF NOT EXISTS newsletter (
+  id              INTEGER PRIMARY KEY,
+  email           TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  coupon_code     TEXT,
+  source          TEXT NOT NULL DEFAULT 'web',
+  token           TEXT NOT NULL,                          -- pro odhlášení odkazem
+  unsubscribed_at TEXT,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Hlídací pes: e-mail, až bude víno znovu skladem
+CREATE TABLE IF NOT EXISTS stock_alerts (
+  id          INTEGER PRIMARY KEY,
+  product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  email       TEXT NOT NULL COLLATE NOCASE,
+  notified_at TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (product_id, email)
+);
+
+-- Bannery na úvodní stránce
+CREATE TABLE IF NOT EXISTS banners (
+  id            INTEGER PRIMARY KEY,
+  placement     TEXT NOT NULL DEFAULT 'main',             -- main (velký) | side (menší vpravo)
+  title         TEXT NOT NULL,
+  text          TEXT NOT NULL DEFAULT '',
+  button        TEXT NOT NULL DEFAULT '',
+  link          TEXT NOT NULL DEFAULT '/',
+  theme         TEXT NOT NULL DEFAULT 'sede',             -- barva pozadí: sampanske, zelene, ruzove, modre, sede
+  product_codes TEXT NOT NULL DEFAULT '',                 -- kódy lahví, které se v banneru ukážou
+  image         TEXT,                                     -- vlastní grafika místo lahví
+  sort          INTEGER NOT NULL DEFAULT 0,
+  active        INTEGER NOT NULL DEFAULT 1,
+  valid_from    TEXT,
+  valid_to      TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);

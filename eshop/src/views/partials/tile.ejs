@@ -1,21 +1,32 @@
+<% const st = stockInfo(p); const pct = salePct(p); const ss = productSrcset(p); %>
 <article class="card">
-  <% if (p.stock <= 0) { %><span class="badge-out">Vyprodáno</span><% } else if (p.old_price) { %><span class="badge-sale">−<%= Math.round((1 - p.price / p.old_price) * 100) %>&nbsp;%</span><% } %>
+  <div class="flags">
+    <% if (pct) { %><span class="flag flag--sale">−<%= pct %>&nbsp;%</span><% } %>
+    <% if (p.label === 'Novinka') { %><span class="flag flag--new">Novinka</span><% } else if (p.label) { %><span class="flag flag--tip"><%= p.label %></span><% } %>
+    <% if (st.tone === 'out') { %><span class="flag flag--out">Vyprodáno</span><% } %>
+  </div>
   <div class="card__img">
-    <img src="<%= productImage(p, 360) %>"<% const ss = productSrcset(p); if (ss) { %> srcset="<%= ss %>" sizes="(max-width: 760px) 32vw, 220px"<% } %> alt="<%= p.name %>" loading="lazy" decoding="async" width="225" height="400">
+    <img src="<%= productImage(p, 360) %>"<% if (ss) { %> srcset="<%= ss %>" sizes="130px"<% } %> alt="" loading="lazy" decoding="async" width="129" height="230">
   </div>
   <div class="card__body">
-    <p class="card__producer"><%= p.producer %></p>
     <h3 class="card__name"><a href="/vino/<%= p.slug %>"><%= p.name %></a></h3>
-    <p class="card__meta"><%= [p.sweetness, p.region].filter(Boolean).join(', ') %></p>
+    <p class="card__meta"><%= p.producer %><br><%= cardMeta(p) %></p>
+    <% if (p.reviews) { %><div class="card__rating"><%- stars(p.rating) %><span><%= String(p.rating).replace('.', ',') %> (<%= p.reviews %>)</span></div><% } %>
+    <p class="avail <%= st.tone %>"><%= st.text %></p>
+    <div class="card__price">
+      <span class="price<%= pct ? ' sale' : '' %>"><%= czk(p.price) %></span><% if (pct) { %><s><%= czk(p.old_price) %></s><% } %>
+      <span class="unit"><%= unitPrice(p) %></span>
+    </div>
     <div class="card__buy">
-      <span class="price"><%= czk(p.price) %><% if (p.old_price) { %><s><%= czk(p.old_price) %></s><% } %></span>
       <% if (p.stock > 0) { %>
-        <form method="post" action="/kosik/pridat">
+        <form method="post" action="/kosik/pridat" data-add>
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="hidden" name="product_id" value="<%= p.id %>">
           <input type="hidden" name="back" value="<%= currentUrl %>">
-          <button class="btn btn-wine btn-small" type="submit" aria-label="Přidat do košíku: <%= p.name %>">Do košíku</button>
+          <button class="btn btn-buy" type="submit" aria-label="Do košíku: <%= p.name %>">Do košíku</button>
         </form>
+      <% } else { %>
+        <a class="btn btn-ghost" href="/vino/<%= p.slug %>#hlidat">Hlídat dostupnost</a>
       <% } %>
     </div>
   </div>

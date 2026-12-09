@@ -11,6 +11,7 @@ const qr = require('../lib/qrplatba');
 const mail = require('../lib/mail');
 const { vatFromGross } = require('../lib/money');
 const orders = require('../services/orders');
+const { startPayment } = require('./payment');
 
 const router = express.Router();
 
@@ -39,14 +40,24 @@ function renderCheckout(req, res, values, errors = {}) {
   const shippingCode = pricing.findShipping(values.shipping) ? values.shipping : pricing.shippingMethods()[0]?.code;
   const payments = pricing.paymentMethods(shippingCode);
   const paymentCode = payments.find((p) => p.code === values.payment) ? values.payment : payments[0]?.code;
-  const calc = pricing.calculate(lines, { user: req.user, shippingCode, paymentCode, pointsRequested: values.points });
+  const calc = pricing.calculate(lines, {
+    user: req.user,
+    shippingCode,
+    paymentCode,
+    pointsRequested: values.points,
+    couponCode: req.session.coupon || '',
+    email: values.email || '',
+  });
   res.status(Object.keys(errors).length ? 422 : 200).render('shop/checkout', {
     title: 'Pokladna',
+    noindex: true,
+    hideNewsletter: true,
     values: { ...values, shipping: shippingCode, payment: paymentCode },
     errors,
     calc,
     shippingMethods: pricing.shippingMethods(),
-    paymentMethods: settings.get().payment.methods.filter((m) => m.active),
+    paymentMethods: pricing.paymentMethods(),
+    packetaKey: settings.get().integrations.packetaApiKey || '',
   });
 }
 
@@ -61,14 +72,21 @@ router.get('/pokladna/souhrn', (req, res) => {
   const shippingCode = String(req.query.doprava || '');
   const payments = pricing.paymentMethods(shippingCode);
   const paymentCode = payments.find((p) => p.code === req.query.platba) ? String(req.query.platba) : payments[0]?.code;
-  const calc = pricing.calculate(lines, { user: req.user, shippingCode, paymentCode, pointsRequested: req.query.body });
+  const calc = pricing.calculate(lines, {
+    user: req.user,
+    shippingCode,
+    paymentCode,
+    pointsRequested: req.query.body,
+    couponCode: req.session.coupon || '',
+    email: req.user?.email || '',
+  });
   res.render('partials/summary', { calc, compact: false, allowedPayments: payments.map((p) => p.code), selectedPayment: paymentCode }, (err, html) => {
     if (err) throw err;
     res.json({ html, allowedPayments: payments.map((p) => p.code), selectedPayment: paymentCode, total: calc.total });
   });
 });
 
-router.post('/pokladna', (req, res) => {
+router.post('/pokladna', async (req, res) => {
   const lines = orders.cartLines(req.session.cart);
   if (!lines.length) return res.redirect('/kosik');
 
@@ -79,8 +97,13 @@ router.post('/pokladna', (req, res) => {
 
   if (!shipping) errors.shipping = 'Vyberte způsob dopravy.';
   if (shipping && !pricing.findPayment(b.payment, shipping.code)) errors.payment = 'Tuto platbu u zvolené dopravy nenabízíme. Vyberte jinou.';
-  const pickupPoint = validate.str(b.pickup_point, 120);
-  if (shipping?.needsPickupPoint && !pickupPoint) errors.pickup_point = 'Napište adresu nebo název výdejního místa.';
+  // Výdejní místo: s klíčem Zásilkovny z widgetu (ID + název), jinak ručně napsaná adresa.
+  const pickupPoint = validate.str(b.pickup_point, 160);
+  const pickupPointId = /^\d{1,12}$/.test(String(b.pickup_point_id || '')) ? String(b.pickup_point_id) : '';
+  const packeta = Boolean(settings.get().integrations.packetaApiKey);
+  if (shipping?.needsPickupPoint && (!pickupPoint || (packeta && !pickupPointId))) {
+    errors.pickup_point = packeta ? 'Vyberte výdejní místo na mapě.' : 'Napište adresu nebo název výdejního místa.';
+  }
 
   const shipTo = {
     differs: b.ship_differs === '1',
@@ -132,18 +155,29 @@ router.post('/pokladna', (req, res) => {
       paymentCode: b.payment,
       pointsRequested: req.user ? b.points : 0,
       pickupPoint,
+      pickupPointId,
+      couponCode: req.session.coupon || '',
       shipTo,
       note: validate.str(b.note, 500),
     });
     req.session.cart = {};
     delete req.session.checkoutDraft;
+    delete req.session.coupon;
     req.session.lastOrder = order.number;
-    res.redirect(`/objednavka/${order.number}/${order.access_token}`);
+    const orderPage = `/objednavka/${order.number}/${order.access_token}`;
+    // Platba kartou: rovnou na platební bránu. Když se nepovede, zaplatí se z detailu objednávky.
+    const payment = pricing.findPayment(order.payment_method, order.shipping_method);
+    if (payment?.gateway) {
+      const url = await startPayment(order);
+      if (url) return res.redirect(303, url);
+      req.flash('warn', 'Objednávka je přijatá, ale platební bránu se nepodařilo otevřít. Zaplatit můžete tlačítkem níže.');
+    }
+    res.redirect(orderPage);
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;
     req.flash('err', err.message);
     req.session.checkoutDraft = { ...values, password: '' };
-    res.redirect(err.message.includes('košík') || err.message.includes('vyprodané') || err.message.includes('skladem') ? '/kosik' : '/pokladna');
+    res.redirect(err.field === 'coupon' || err.message.includes('košík') || err.message.includes('vyprodané') || err.message.includes('skladem') ? '/kosik' : '/pokladna');
   }
 });
 
@@ -183,7 +217,7 @@ router.get('/faktura/:number/:token', (req, res, next) => {
     const groups = new Map();
     const add = (rate, amount) => groups.set(rate, (groups.get(rate) || 0) + amount);
     for (const i of items) add(i.vat_rate, i.line_total);
-    add(21, order.shipping_price + order.payment_price - order.points_discount);
+    add(21, order.shipping_price + order.payment_price - order.points_discount - order.coupon_discount);
     vat = [...groups.entries()]
       .filter(([, gross]) => gross !== 0)
       .sort((a, b) => b[0] - a[0])

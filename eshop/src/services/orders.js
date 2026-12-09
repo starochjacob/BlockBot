@@ -78,7 +78,10 @@ function create(input) {
       shippingCode: shipping.code,
       paymentCode: payment.code,
       pointsRequested: input.pointsRequested,
+      couponCode: input.couponCode,
+      email: input.contact.email,
     });
+    if (input.couponCode && calc.couponError) throw Object.assign(new OrderError(`Slevový kód ${calc.couponCode}: ${calc.couponError}`), { field: 'coupon' });
     const number = numbering.nextOrderNumber();
     const c = input.contact;
     const ship = input.shipTo || {};
@@ -86,14 +89,16 @@ function create(input) {
 
     const { lastInsertRowid } = db.run(
       `INSERT INTO orders (number, access_token, user_id, status, email, phone, first_name, last_name, company, ico, dic, street, city, zip, country,
-         ship_same, ship_name, ship_company, ship_street, ship_city, ship_zip, ship_country, pickup_point,
+         ship_same, ship_name, ship_company, ship_street, ship_city, ship_zip, ship_country, pickup_point, pickup_point_id,
          shipping_method, shipping_label, shipping_price, payment_method, payment_label, payment_price,
-         items_total, tier_code, tier_discount_pct, tier_discount, points_used, points_discount, points_earned, rounding, total,
+         items_total, tier_code, tier_discount_pct, tier_discount, qty_discount_pct, qty_discount, coupon_code, coupon_discount,
+         points_used, points_discount, points_earned, rounding, total,
          vat_payer, variable_symbol, note)
        VALUES (:number, :token, :userId, 'new', :email, :phone, :first_name, :last_name, :company, :ico, :dic, :street, :city, :zip, :country,
-         :shipSame, :shipName, :shipCompany, :shipStreet, :shipCity, :shipZip, :shipCountry, :pickupPoint,
+         :shipSame, :shipName, :shipCompany, :shipStreet, :shipCity, :shipZip, :shipCountry, :pickupPoint, :pickupPointId,
          :shippingCode, :shippingLabel, :shippingPrice, :paymentCode, :paymentLabel, :paymentPrice,
-         :itemsTotal, :tierCode, :tierPct, :tierDiscount, :pointsUsed, :pointsDiscount, :pointsEarned, :rounding, :total,
+         :itemsTotal, :tierCode, :tierPct, :tierDiscount, :qtyPct, :qtyDiscount, :couponCode, :couponDiscount,
+         :pointsUsed, :pointsDiscount, :pointsEarned, :rounding, :total,
          :vatPayer, :number, :note)`,
       {
         ...c,
@@ -108,6 +113,7 @@ function create(input) {
         shipZip: shipSame ? '' : ship.zip || '',
         shipCountry: shipSame ? c.country : ship.country || 'CZ',
         pickupPoint: shipping.needsPickupPoint ? input.pickupPoint : '',
+        pickupPointId: shipping.needsPickupPoint ? input.pickupPointId || '' : '',
         shippingCode: shipping.code,
         shippingLabel: shipping.label,
         shippingPrice: calc.shippingPrice,
@@ -116,8 +122,12 @@ function create(input) {
         paymentPrice: calc.paymentPrice,
         itemsTotal: calc.itemsTotal,
         tierCode: calc.tier?.name ?? null,
-        tierPct: calc.discountPct,
+        tierPct: calc.tierDiscount ? calc.tierPct : 0,
         tierDiscount: calc.tierDiscount,
+        qtyPct: calc.cartonPct,
+        qtyDiscount: calc.qtyDiscount,
+        couponCode: calc.coupon ? calc.coupon.code : '',
+        couponDiscount: calc.couponDiscount,
         pointsUsed: calc.pointsUsed,
         pointsDiscount: calc.pointsDiscount,
         pointsEarned: calc.pointsEarned,

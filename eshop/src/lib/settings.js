@@ -24,6 +24,7 @@ const DEFAULTS = {
     invoiceSeries: '21', // číslo faktury  = RR + řada + pořadí (např. 262100001)
     autoInvoice: true, // vystavit fakturu, jakmile je objednávka zaplacená nebo odeslaná
     pickupAddress: 'Vinotéka, Ulice 1, Město – po–pá 10–18 h',
+    hours: 'po–pá 9–17 h', // kdy zvedáte telefon (zobrazí se v hlavičce a patičce)
   },
   shipping: {
     freeFrom: 200000, // doprava zdarma od 2 000 Kč (u metod s freeEligible)
@@ -33,6 +34,7 @@ const DEFAULTS = {
         label: 'Zásilkovna – výdejní místo',
         description: 'Doručení na vybrané výdejní místo obvykle do 2 pracovních dnů.',
         price: 8900,
+        transitDays: 1,
         freeEligible: true,
         needsPickupPoint: true,
         needsAddress: false,
@@ -44,6 +46,7 @@ const DEFAULTS = {
         label: 'PPL – doručení na adresu',
         description: 'Kurýr doručí zásilku na vaši adresu, lahve balíme do bezpečných krabic.',
         price: 12900,
+        transitDays: 1,
         freeEligible: true,
         needsPickupPoint: false,
         needsAddress: true,
@@ -55,6 +58,7 @@ const DEFAULTS = {
         label: 'Osobní odběr ve vinotéce',
         description: 'Připravíme do druhého pracovního dne, ozveme se e-mailem.',
         price: 0,
+        transitDays: 0,
         freeEligible: false,
         needsPickupPoint: false,
         needsAddress: false,
@@ -65,6 +69,17 @@ const DEFAULTS = {
   },
   payment: {
     methods: [
+      {
+        code: 'karta',
+        label: 'Kartou online',
+        description: 'Visa, Mastercard, Apple Pay nebo Google Pay. Zaplatíte hned po odeslání objednávky přes zabezpečenou bránu Comgate.',
+        price: 0,
+        gateway: 'comgate', // nabízí se jen tehdy, když je brána nastavená (Administrace → Nastavení)
+        pohodaType: 'creditcard',
+        pohodaIds: '',
+        allowedShipping: ['zasilkovna', 'ppl', 'osobni'],
+        active: true,
+      },
       {
         code: 'prevod',
         label: 'Bankovní převod',
@@ -96,6 +111,23 @@ const DEFAULTS = {
         active: true,
       },
     ],
+  },
+  sales: {
+    cartonQty: 6, // množstevní sleva od tohoto počtu lahví v košíku (0 = vypnuto)
+    cartonDiscountPct: 5,
+    cutoffHour: 13, // objednávky do této hodiny v pracovní den odešleme ještě ten den
+    newsletterCoupon: true, // za přihlášení k odběru novinek pošleme slevový kód
+    newsletterKind: 'percent', // percent | amount
+    newsletterValue: 10, // 10 % (u amount v Kč)
+    newsletterMinTotal: 0, // minimální nákup v Kč
+    newsletterValidDays: 60,
+    reviewsAutoPublishVerified: true, // hodnocení od zákazníků, kteří víno koupili, zveřejnit hned
+  },
+  integrations: {
+    packetaApiKey: '', // klíč pro widget výdejních míst Zásilkovny (client.packeta.com → Klientská podpora)
+    comgateMerchant: '', // ID obchodu v Comgate; tajný klíč patří do .env (COMGATE_SECRET)
+    comgateTest: true, // testovací režim brány
+    heurekaCategory: 'Heureka.cz | Jídlo a nápoje | Alkoholické nápoje | Víno',
   },
   loyalty: {
     enabled: true,
@@ -154,6 +186,13 @@ function load() {
     } catch {
       /* poškozená hodnota – ponechat výchozí */
     }
+  }
+  // Uložené seznamy doprav a plateb doplníme o nové výchozí způsoby a chybějící vlastnosti.
+  for (const section of ['shipping', 'payment']) {
+    const defaults = DEFAULTS[section].methods;
+    const saved = s[section].methods.map((m) => ({ ...(defaults.find((d) => d.code === m.code) || {}), ...m }));
+    for (const d of defaults) if (!saved.some((m) => m.code === d.code)) saved.splice(defaults.indexOf(d), 0, structuredClone(d));
+    s[section].methods = saved;
   }
   return s;
 }

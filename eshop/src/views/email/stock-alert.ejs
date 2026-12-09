@@ -1,0 +1,6 @@
+<%- include('_top') %>
+<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 12px">Víno je znovu skladem</h1>
+<p><b><%= product.name %></b> od <%= product.producer %> je opět k dispozici za <%= czk(product.price) %>.</p>
+<p><a href="<%= baseUrl %>/vino/<%= product.slug %>" style="display:inline-block;background:#7b1d2e;color:#fff;padding:10px 18px;text-decoration:none;font-weight:bold">Zobrazit víno</a></p>
+<p style="color:#777;font-size:12px">Tento e-mail jste dostali, protože jste u vína zapnuli hlídání dostupnosti. Posíláme ho jen jednou.</p>
+<%- include('_bottom') %>

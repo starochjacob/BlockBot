@@ -1,51 +1,99 @@
 <%- include('../partials/head') %>
 <div class="wrap">
-  <div class="page-head"><h1>Košík</h1></div>
+  <ol class="steps-bar" aria-label="Postup objednávky">
+    <li class="now" aria-current="step"><span>Košík</span></li>
+    <li><span>Doprava, platba a údaje</span></li>
+    <li><span>Potvrzení</span></li>
+  </ol>
   <% if (!calc.items.length) { %>
     <div class="empty">
-      <p>Košík je zatím prázdný. Vyberte si z bílých, červených a růžových vín nebo prosecca.</p>
-      <a class="btn btn-wine" href="/vina">Vybrat víno</a>
+      <h1>Košík je prázdný</h1>
+      <p>Vyberte si z bílých, červených a růžových vín nebo prosecca.</p>
+      <a class="btn btn-buy" href="/vina">Vybrat víno</a>
     </div>
   <% } else { %>
+  <div class="page-head"><h1>Košík <span class="count"><%= calc.quantity %> <%= plural(calc.quantity, 'lahev', 'lahve', 'lahví') %></span></h1></div>
   <div class="cart-layout">
-    <form method="post" action="/kosik/upravit">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <ul class="lines">
-        <% calc.items.forEach(function (i) { %>
-          <li class="line">
-            <img src="<%= productImage(i.product, 360) %>" alt="" width="62" height="110">
-            <div>
-              <div class="name"><a href="/vino/<%= i.product.slug %>"><%= i.name %></a></div>
-              <div class="muted small"><%= i.product.producer %></div>
-              <% if (i.product.stock < i.quantity) { %><div class="small" style="color:var(--err)">Skladem jen <%= i.product.stock %> ks</div><% } %>
-              <button class="linkbtn small" type="submit" name="remove" value="<%= i.productId %>">Odebrat</button>
-            </div>
-            <div class="unit muted small num"><%= czk(i.unitPrice) %> / ks</div>
-            <div>
-              <label class="visually-hidden" for="qty_<%= i.productId %>">Počet: <%= i.name %></label>
-              <input class="qty" id="qty_<%= i.productId %>" type="number" name="qty_<%= i.productId %>" value="<%= i.quantity %>" min="0" max="99" data-autosubmit-field>
-            </div>
-            <div class="sum num"><%= czk(i.lineTotal) %><% if (i.discountPct) { %><div class="muted small"><s><%= czk(i.gross) %></s></div><% } %></div>
-          </li>
-        <% }) %>
-      </ul>
-      <p style="margin-top:16px"><button class="btn btn-ghost btn-small" type="submit">Přepočítat</button></p>
-    </form>
+    <div>
+      <form method="post" action="/kosik/upravit" id="cartform">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <ul class="lines">
+          <% calc.items.forEach(function (i) { const st = stockInfo(i.product); %>
+            <li class="line">
+              <img src="<%= productImage(i.product, 360) %>" alt="" width="54" height="96">
+              <div>
+                <div class="name"><a href="/vino/<%= i.product.slug %>"><%= i.name %></a></div>
+                <div class="muted small"><%= i.product.producer %></div>
+                <% if (i.product.stock < i.quantity) { %><p class="avail out" style="color:var(--err)">Skladem jen <%= i.product.stock %> ks</p><% } else { %><p class="avail <%= st.tone %>"><%= st.text %></p><% } %>
+                <button class="linkbtn small" type="submit" name="remove" value="<%= i.productId %>">Odebrat</button>
+              </div>
+              <div class="unit muted small num"><%= czk(i.unitPrice) %> / ks</div>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="Ubrat: <%= i.name %>">−</button>
+                <label class="visually-hidden" for="qty_<%= i.productId %>">Počet: <%= i.name %></label>
+                <input id="qty_<%= i.productId %>" type="number" name="qty_<%= i.productId %>" value="<%= i.quantity %>" min="0" max="99" inputmode="numeric" data-autosubmit-field>
+                <button type="button" data-step="1" aria-label="Přidat: <%= i.name %>">+</button>
+              </div>
+              <div class="sum num"><%= czk(i.lineTotal) %><% if (i.discountPct) { %><div class="muted small"><s><%= czk(i.gross) %></s></div><% } %></div>
+            </li>
+          <% }) %>
+        </ul>
+        <div class="cart-tools">
+          <a href="/vina">Pokračovat v nákupu</a>
+          <button class="btn btn-ghost btn-small js-hide" type="submit">Přepočítat</button>
+        </div>
+      </form>
+      <% if (calc.cartonMissing > 0) { %>
+        <p class="hintbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></svg>
+        <span>Přidejte ještě <b><%= calc.cartonMissing %> <%= plural(calc.cartonMissing, 'lahev', 'lahve', 'lahví') %></b> a získáte slevu <%= calc.cartonOfferPct %>&nbsp;% na celý nákup.</span></p>
+      <% } else if (calc.cartonPct) { %>
+        <p class="hintbox ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+        <span>Sleva <%= calc.cartonPct %>&nbsp;% za <%= calc.cartonQty %> a více lahví je započtená.</span></p>
+      <% } %>
+    </div>
     <aside class="summary" aria-labelledby="souhrn">
-      <h2 id="souhrn">Souhrn</h2>
+      <h2 id="souhrn">Souhrn objednávky</h2>
       <% if (calc.remainingForFreeShipping > 0) { %>
         <div class="freeship">
-          Do dopravy zdarma zbývá <b><%= czk(calc.remainingForFreeShipping) %></b>
+          Do dopravy zdarma zbývá <b><%= czk(Math.ceil(calc.remainingForFreeShipping / 100) * 100) %></b>
           <div class="progress"><span style="width:<%= Math.round(100 - calc.remainingForFreeShipping / calc.freeShippingFrom * 100) %>%"></span></div>
         </div>
       <% } else { %>
-        <p class="freeship">Máte dopravu zdarma (Zásilkovna i PPL).</p>
+        <p class="freeship"><b>Doprava zdarma</b> (Zásilkovna i PPL).</p>
+      <% } %>
+      <% if (calc.coupon) { %>
+        <form class="coupon-ok" method="post" action="/kosik/kupon">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <span>Kód <b><%= calc.couponCode %></b>: sleva <%= czk(calc.couponDiscount) %></span>
+          <button class="linkbtn small" type="submit" name="remove" value="1">Odebrat</button>
+        </form>
+      <% } else { %>
+        <form class="coupon" method="post" action="/kosik/kupon">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="visually-hidden" for="coupon">Slevový kód</label>
+          <input id="coupon" type="text" name="code" placeholder="Slevový kód" value="<%= calc.couponCode %>" autocomplete="off" autocapitalize="characters">
+          <button class="btn btn-ghost" type="submit">Uplatnit</button>
+        </form>
+        <% if (calc.couponError) { %><p class="coupon-err"><%= calc.couponError %></p><% } %>
       <% } %>
       <%- include('../partials/summary', { calc: calc }) %>
-      <p style="margin-top:16px"><a class="btn btn-wine btn-block" href="/pokladna">Pokračovat k objednávce</a></p>
-      <% if (!user) { %><p class="small muted">Máte účet? <a href="/prihlaseni">Přihlaste se</a> a uplatněte body i věrnostní slevu.</p><% } %>
+      <p style="margin-top:16px"><a class="btn btn-buy btn-block btn-big" href="/pokladna">Pokračovat k dopravě a platbě</a></p>
+      <% if (!user && loyaltyCfg.enabled) { %><p class="small muted">Máte účet? <a href="/prihlaseni?zpet=pokladna">Přihlaste se</a> a uplatněte body i věrnostní slevu.</p><% } %>
+      <ul class="trust">
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Odesíláme <%= dispatch.ship %>, doručení <%= dispatch.delivery %></li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Lahve balíme do kartonových proložek</li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Vrácení zboží do 14 dnů</li>
+      </ul>
     </aside>
   </div>
+  <% } %>
+  <% if (tips.length) { %>
+  <section class="section" aria-labelledby="tipy">
+    <div class="section-head"><h2 id="tipy"><%= calc.items.length ? 'Přidejte do kartonu' : 'Nejprodávanější' %></h2></div>
+    <div class="row">
+      <% tips.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
+    </div>
+  </section>
   <% } %>
 </div>
 <%- include('../partials/foot') %>

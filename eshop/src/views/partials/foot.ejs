@@ -1,50 +1,81 @@
 </main>
+<% if (!locals.hideNewsletter && !path.startsWith('/pokladna') && !path.startsWith('/admin')) { %>
+<section class="newsletter noprint" aria-labelledby="nl-title">
+  <div class="wrap">
+    <div>
+      <h2 id="nl-title"><% if (sales.newsletterCoupon && sales.newsletterValue > 0) { %>Sleva <%= sales.newsletterKind === 'percent' ? sales.newsletterValue + ' %' : czk(sales.newsletterValue * 100) %> na první nákup<% } else { %>Novinky a akce e-mailem<% } %></h2>
+      <p>Jednou za dva týdny pošleme nová vína, akce a tipy, co k čemu otevřít. Odhlásit se můžete jedním kliknutím.</p>
+    </div>
+    <form method="post" action="/newsletter">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="back" value="<%= currentUrl %>">
+      <label class="visually-hidden" for="nl-email">Váš e-mail</label>
+      <input id="nl-email" type="email" name="email" placeholder="Váš e-mail" autocomplete="email" required>
+      <button class="btn btn-wine" type="submit">Odebírat</button>
+      <p class="fine">Přihlášením souhlasíte se zasíláním obchodních sdělení. Podrobnosti v <a href="/ochrana-osobnich-udaju">ochraně osobních údajů</a>.</p>
+    </form>
+  </div>
+</section>
+<% } %>
 <footer class="site-footer">
   <div class="wrap">
     <div class="cols">
-      <div>
-        <h3 class="brandname"><%= shop.name %></h3>
+      <div class="contact">
+        <h3>Zákaznická linka</h3>
+        <% if (shop.phone) { %><p><a href="tel:<%= shop.phone.replace(/\s/g, '') %>"><b><%= shop.phone %></b></a><% if (shop.hours) { %><br><%= shop.hours %><% } %></p><% } %>
+        <p><a href="mailto:<%= shop.email %>"><%= shop.email %></a></p>
         <p><%= shop.companyName %><br><%= shop.street %>, <%= shop.zip %> <%= shop.city %><% if (shop.ico) { %><br>IČO <%= shop.ico %><% if (shop.dic) { %>, DIČ <%= shop.dic %><% } %><% } %></p>
-        <p><a href="mailto:<%= shop.email %>"><%= shop.email %></a><br><%= shop.phone %></p>
       </div>
       <div>
-        <h3>Nákup</h3>
+        <h3>Nakupování</h3>
         <ul>
           <li><a href="/doprava-a-platba">Doprava a platba</a></li>
-          <li><a href="/vernostni-program">Věrnostní program</a></li>
-          <li><a href="/kontakt">Kontakt a osobní odběr</a></li>
-          <li><a href="<%= user ? '/ucet' : '/prihlaseni' %>">Můj účet</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Víno</h3>
-        <ul>
-          <% categories.forEach(function (c) { %><li><a href="/kategorie/<%= c.slug %>"><%= c.name %></a></li><% }) %>
-        </ul>
-      </div>
-      <div>
-        <h3>Podmínky</h3>
-        <ul>
+          <li><a href="/obchodni-podminky#reklamace">Reklamace a vrácení</a></li>
+          <li><a href="/kontakt">Osobní odběr ve vinotéce</a></li>
           <li><a href="/obchodni-podminky">Obchodní podmínky</a></li>
           <li><a href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a></li>
         </ul>
       </div>
+      <div>
+        <h3>Sortiment</h3>
+        <ul>
+          <% categories.forEach(function (c) { %><li><a href="/kategorie/<%= c.slug %>"><%= c.name %></a></li><% }) %>
+          <li><a href="/novinky">Novinky</a></li>
+          <li><a href="/akce">Akce</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Zákaznický účet</h3>
+        <ul>
+          <% if (user) { %>
+            <li><a href="/ucet">Můj účet</a></li>
+            <li><a href="/ucet/objednavky">Moje objednávky</a></li>
+          <% } else { %>
+            <li><a href="/prihlaseni">Přihlášení</a></li>
+            <li><a href="/registrace">Registrace</a></li>
+          <% } %>
+          <% if (loyaltyCfg.enabled) { %><li><a href="/vernostni-program">Věrnostní program</a></li><% } %>
+        </ul>
+      </div>
     </div>
-    <p class="pay">Platba převodem s QR kódem, na dobírku nebo hotově či kartou při osobním odběru. Doručujeme Zásilkovnou a PPL po celé České republice.</p>
+    <div class="methods">
+      <div><em>Doprava</em><% shippingList.forEach(function (m) { %><span><%= m.label.split(' – ')[0] %></span><% }) %></div>
+      <div><em>Platba</em><% paymentList.forEach(function (m) { %><span><%= m.label %></span><% }) %></div>
+    </div>
     <div class="legal">
-      <span>Alkoholické nápoje prodáváme pouze osobám starším 18 let. Pijte zodpovědně.</span>
+      <span>Alkoholické nápoje prodáváme pouze osobám starším 18 let. Pijte s rozumem.</span>
       <span>© <%= new Date().getFullYear() %> <%= shop.companyName %></span>
     </div>
   </div>
 </footer>
-<% if (!ageConfirmed && !['/obchodni-podminky', '/ochrana-osobnich-udaju', '/kontakt'].includes(path) && !path.startsWith('/admin')) { %>
+<% if (!ageConfirmed && !['/obchodni-podminky', '/ochrana-osobnich-udaju', '/kontakt'].includes(path) && !path.startsWith('/admin') && !path.startsWith('/feed') && !path.startsWith('/platba')) { %>
 <div class="agegate" role="dialog" aria-modal="true" aria-labelledby="agegate-title">
   <div class="box">
     <h2 id="agegate-title">Je vám 18 let?</h2>
-    <p>Na tomto webu prodáváme víno a další alkoholické nápoje. Vstup je možný jen pro osoby starší 18 let.</p>
+    <p>Prodáváme víno a další alkoholické nápoje. Nakupovat mohou jen osoby starší 18 let.</p>
     <form class="actions" method="post" action="/overeni-veku">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <input type="hidden" name="back" value="<%= path %>">
+      <input type="hidden" name="back" value="<%= currentUrl %>">
       <button class="btn btn-wine btn-block" type="submit" autofocus>Ano, je mi 18 let</button>
       <span class="no">Pokud vám 18 let není, web prosím opusťte.</span>
     </form>

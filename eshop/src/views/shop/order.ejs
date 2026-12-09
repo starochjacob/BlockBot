@@ -25,6 +25,19 @@
       </div>
       <% if (qrSvg) { %><div class="qr" aria-label="QR kód pro platbu"><%- qrSvg %><p class="small muted" style="text-align:center;margin:4px 0 0">Naskenujte v bankovní aplikaci</p></div><% } %>
     </section>
+  <% } else if (order.payment_method === 'karta' && order.status !== 'cancelled') { %>
+    <% if (order.paid_at) { %>
+      <div class="notice">Zaplaceno kartou <%= date(order.paid_at, { time: true }) %>.</div>
+    <% } else { %>
+      <section class="notice" style="border-left-color:var(--brand)" aria-labelledby="platba">
+        <h2 id="platba" style="font-size:var(--fs-lg)">Objednávka čeká na zaplacení</h2>
+        <p>Částka <b><%= czk(order.total) %></b>. Platba proběhne přes zabezpečenou bránu Comgate (karta, Apple Pay, Google Pay nebo bankovní tlačítko).</p>
+        <form method="post" action="/objednavka/<%= order.number %>/<%= order.access_token %>/zaplatit">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-buy" type="submit">Zaplatit <%= czk(order.total) %></button>
+        </form>
+      </section>
+    <% } %>
   <% } else if (order.payment_method === 'dobirka' && order.status !== 'cancelled') { %>
     <div class="notice">Zaplatíte při převzetí: <b><%= czk(order.total) %></b>.</div>
   <% } %>
@@ -35,6 +48,7 @@
       <% items.forEach(function (i) { %>
         <tr><td><%= i.name %><% if (i.discount_pct) { %> <span class="muted small">(sleva <%= i.discount_pct %>&nbsp;%)</span><% } %></td><td class="r"><%= i.quantity %></td><td class="r num"><%= czk(i.unit_price) %></td><td class="r num"><%= czk(i.line_total) %></td></tr>
       <% }) %>
+      <% if (order.coupon_discount) { %><tr><td>Slevový kód <%= order.coupon_code %></td><td></td><td></td><td class="r num">−<%= czk(order.coupon_discount) %></td></tr><% } %>
       <% if (order.points_discount) { %><tr><td>Uplatněné body (<%= order.points_used %>)</td><td></td><td></td><td class="r num">−<%= czk(order.points_discount) %></td></tr><% } %>
       <tr><td><%= order.shipping_label %><% if (order.pickup_point) { %><div class="muted small"><%= order.pickup_point %></div><% } %></td><td></td><td></td><td class="r num"><%= order.shipping_price ? czk(order.shipping_price) : 'zdarma' %></td></tr>
       <tr><td><%= order.payment_label %></td><td></td><td></td><td class="r num"><%= order.payment_price ? czk(order.payment_price) : 'zdarma' %></td></tr>

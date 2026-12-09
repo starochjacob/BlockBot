@@ -41,6 +41,12 @@ const config = {
     from: env('MAIL_FROM', 'Vinotéka <obchod@example.com>'),
   },
 
+  // Platební brána Comgate – ID obchodu se zadává v administraci, tajný klíč sem.
+  comgate: {
+    secret: env('COMGATE_SECRET'),
+    url: env('COMGATE_URL', 'https://payments.comgate.cz').replace(/\/$/, ''),
+  },
+
   // POHODA mServer – přihlašovací údaje uživatele POHODY s právem na XML import.
   pohoda: {
     url: env('POHODA_URL', '').replace(/\/$/, ''), // např. http://192.168.1.10:444

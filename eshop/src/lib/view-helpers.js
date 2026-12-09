@@ -92,6 +92,38 @@ function photo(name, width = 1600) {
   return `/static/img/foto/${name}-${w}.webp`;
 }
 
+// Jednotková cena za litr (povinný údaj u zboží prodávaného podle objemu).
+function unitPrice(p) {
+  if (!p.volume_ml) return '';
+  const perLitre = Math.round((p.price * 1000) / p.volume_ml);
+  return `${formatCzk(perLitre, { decimals: true })}/l`;
+}
+
+// Dostupnost pro kartu a detail: tón (ok | low | out) a text.
+function stockInfo(p) {
+  if (p.stock <= 0) return { tone: 'out', text: 'Vyprodáno' };
+  if (p.stock <= 6) return { tone: 'low', text: `Poslední ${p.stock} ks skladem` };
+  return { tone: 'ok', text: p.stock > 20 ? 'Skladem > 20 ks' : `Skladem ${p.stock} ks` };
+}
+
+// Krátký řádek pod názvem na kartě: sladkost, přívlastek (pokud není v názvu), objem.
+function cardMeta(p) {
+  const vol = p.volume_ml ? `${(p.volume_ml / 1000).toLocaleString('cs-CZ')} l` : '';
+  const quality = p.quality && !String(p.name).toLowerCase().includes(p.quality.toLowerCase()) ? p.quality : '';
+  return [p.sweetness, quality, vol].filter(Boolean).join(', ');
+}
+
+// Procento slevy z původní ceny.
+function salePct(p) {
+  return p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
+}
+
+// Hvězdičky (0–5): šedé pozadí a zlatá vrstva zkrácená podle hodnocení (styl v shop.css).
+function stars(avg) {
+  const v = Math.max(0, Math.min(5, Math.round(Number(avg || 0) * 10) / 10));
+  return `<span class="stars" style="--v:${v}" role="img" aria-label="Hodnocení ${String(v).replace('.', ',')} z 5"></span>`;
+}
+
 function wineMeta(p) {
   return [p.variety && p.variety !== p.name ? p.variety : null, p.vintage, p.quality, p.sweetness].filter(Boolean).join(', ');
 }
@@ -107,6 +139,11 @@ module.exports = {
   photo,
   photoSrcset,
   wineMeta,
+  unitPrice,
+  stockInfo,
+  cardMeta,
+  salePct,
+  stars,
   ORDER_STATUSES,
   WINE_TYPES,
   POINT_TYPES,

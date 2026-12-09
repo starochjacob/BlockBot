@@ -1,0 +1,15 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Odběratelé novinek</h1><a class="btn btn-ghost btn-small" href="/admin/odberatele.csv">Stáhnout CSV</a></div>
+<p class="small muted">Celkem <b><%= list.length %></b> odběratelů<% if (unsubscribed) { %>, odhlášených <%= unsubscribed %><% } %>. CSV nahrajete do e-mailingové služby (Ecomail, SmartEmailing, Mailchimp). Odhlášené adresy v něm nejsou.</p>
+<div class="panel" style="padding:0">
+<table class="table">
+  <thead><tr><th>E-mail</th><th>Přihlášen</th><th>Zdroj</th><th>Uvítací kód</th></tr></thead>
+  <tbody>
+    <% if (!list.length) { %><tr><td colspan="4" class="muted">Zatím nikdo.</td></tr><% } %>
+    <% list.slice(0, 500).forEach(function (r) { %>
+      <tr><td><%= r.email %></td><td class="small"><%= date(r.created_at) %></td><td class="small"><%= r.source %></td><td class="small"><%= r.coupon_code || '' %></td></tr>
+    <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('_bottom') %>

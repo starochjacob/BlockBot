@@ -242,7 +242,9 @@ async function syncStock() {
       }
     });
     const missing = products.filter((p) => !byCode.has(p.code.toUpperCase())).map((p) => p.code);
-    const result = { updated, pohodaItems: stock.length, missing };
+    // Vína, která se naskladnila, pošlou čekajícím zákazníkům e-mail „znovu skladem“.
+    const alertsSent = require('../lib/stock-alerts').notify();
+    const result = { updated, pohodaItems: stock.length, missing, alertsSent };
     db.run("UPDATE pohoda_jobs SET status = 'done', response_xml = ?, result = ?, updated_at = datetime('now') WHERE id = ?", [
       text.slice(0, 200000),
       JSON.stringify(result),

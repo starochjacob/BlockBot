@@ -8,6 +8,10 @@ const session = require('./lib/session');
 const settings = require('./lib/settings');
 const helpers = require('./lib/view-helpers');
 const loyalty = require('./lib/loyalty');
+const comgate = require('./lib/comgate');
+const delivery = require('./lib/delivery');
+const pricing = require('./lib/pricing');
+const orders = require('./services/orders');
 const sync = require('./pohoda/sync');
 
 function createApp() {
@@ -26,9 +30,14 @@ function createApp() {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    // Zásilkovna: widget pro výběr výdejního místa (skript + okno). Comgate: po odeslání objednávky
+    // přesměrujeme na platební bránu, prohlížeč to bere jako odeslání formuláře (form-action).
+    const integ = settings.get().integrations;
+    const packeta = integ.packetaApiKey ? ' https://widget.packeta.com' : '';
+    const gate = comgate.configured() ? ` ${comgate.origin()}` : '';
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'",
+      `default-src 'self'; img-src 'self' data:${packeta}; style-src 'self' 'unsafe-inline'; script-src 'self'${packeta}; frame-src 'self'${packeta}; connect-src 'self'; font-src 'self'; form-action 'self'${gate}; frame-ancestors 'self'; base-uri 'self'`,
     );
     if (config.secureCookies) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
@@ -57,15 +66,27 @@ function createApp() {
     res.locals.path = req.path;
     res.locals.query = req.query;
     res.locals.currentUrl = req.originalUrl;
-    res.locals.cartCount = Object.values(req.session.cart || {}).reduce((a, b) => a + b, 0);
+    const cart = req.session.cart || {};
+    res.locals.cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
+    // Částka v hlavičce: zboží po slevách (věrnost, karton, kód), bez dopravy.
+    res.locals.cartTotal = res.locals.cartCount
+      ? pricing.calculate(orders.cartLines(cart), { user: req.user, couponCode: req.session.coupon || '', email: req.user?.email || '' }).goodsAfterCoupon
+      : 0;
+    res.locals.sales = s.sales;
+    res.locals.integrations = { packeta: Boolean(s.integrations.packetaApiKey), card: comgate.configured() };
+    res.locals.shippingList = pricing.shippingMethods();
+    res.locals.paymentList = pricing.paymentMethods();
+    res.locals.dispatch = delivery.summary();
     res.locals.flash = req.session.flash || [];
     res.locals.ageConfirmed = req.cookies.age_ok === '1';
     res.locals.categories = db.all('SELECT * FROM categories ORDER BY sort');
     delete req.session.flash;
     next();
   });
+  app.use(require('./routes/payment').router);
   app.use(session.csrfProtect);
 
+  app.use(require('./routes/feeds'));
   app.use(require('./routes/shop'));
   app.use(require('./routes/cart'));
   app.use(require('./routes/checkout'));

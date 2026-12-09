@@ -18,6 +18,7 @@ const { ORDER_STATUSES } = require('../lib/view-helpers');
 const orders = require('../services/orders');
 const sync = require('../pohoda/sync');
 const client = require('../pohoda/client');
+const alerts = require('../lib/stock-alerts');
 
 const router = express.Router();
 router.use(auth.requireAdmin);
@@ -25,8 +26,11 @@ router.use((req, res, next) => {
   res.locals.admin = true;
   res.locals.pohodaErrors = db.get("SELECT COUNT(*) AS n FROM pohoda_jobs WHERE status = 'error' AND type != 'stock'").n;
   res.locals.newOrders = db.get("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'").n;
+  res.locals.pendingReviews = db.get("SELECT COUNT(*) AS n FROM reviews WHERE status = 'pending'").n;
   next();
 });
+
+router.use(require('./admin-marketing'));
 
 const PAGE_SIZE = 50;
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) && String(v).trim() !== '' ? Number(v) : fallback);
@@ -201,6 +205,7 @@ function productFromForm(body) {
     vat_rate: [0, 12, 21].includes(num(body.vat_rate, 21)) ? num(body.vat_rate, 21) : 21,
     stock: Math.max(0, Math.floor(num(body.stock, 0))),
     featured: body.featured === '1' ? 1 : 0,
+    label: validate.str(body.label, 30),
     active: body.active === '1' ? 1 : 0,
   };
   const errors = {};
@@ -217,6 +222,7 @@ function renderProductForm(res, product, errors = {}, status = 200) {
     product,
     errors,
     allCategories: db.all('SELECT * FROM categories ORDER BY sort'),
+    alertsPending: product.id ? alerts.pending(product.id) : 0,
   });
 }
 
@@ -253,7 +259,8 @@ async function saveProduct(req, res, existing) {
   } else {
     id = Number(db.run(`INSERT INTO products (${cols.join(', ')}) VALUES (${cols.map((c) => `:${c}`).join(', ')})`, data).lastInsertRowid);
   }
-  req.flash('ok', `Produkt ${data.name} je uložený.`);
+  const notified = alerts.notify([id]);
+  req.flash('ok', `Produkt ${data.name} je uložený.${notified ? ` Upozornění „znovu skladem“ odešlo ${notified} ${notified === 1 ? 'zákazníkovi' : 'zákazníkům'}.` : ''}`);
   res.redirect(`/admin/produkty/${id}`);
 }
 
@@ -349,7 +356,14 @@ router.post('/vernost', (req, res) => {
 // ----- Nastavení obchodu, dopravy a plateb -----
 router.get('/nastaveni', (req, res) => {
   const s = settings.get();
-  res.render('admin/settings', { title: 'Nastavení obchodu', s, smtpConfigured: Boolean(config.smtp.host), ibanValid: qr.isValidIban(s.shop.iban) });
+  res.render('admin/settings', {
+    title: 'Nastavení obchodu',
+    s,
+    smtpConfigured: Boolean(config.smtp.host),
+    ibanValid: qr.isValidIban(s.shop.iban),
+    comgateSecret: Boolean(config.comgate.secret),
+    baseUrl: config.baseUrl,
+  });
 });
 
 router.post('/nastaveni', (req, res) => {
@@ -377,6 +391,25 @@ router.post('/nastaveni', (req, res) => {
     invoiceSeries: text('invoiceSeries', 4).replace(/\D/g, ''),
     autoInvoice: b.autoInvoice === '1',
     pickupAddress: text('pickupAddress', 200),
+    hours: text('hours', 60),
+  });
+  const pct = (k, fallback) => Math.max(0, Math.min(50, num(String(b[k] ?? '').replace(',', '.'), fallback)));
+  settings.save('sales', {
+    cartonQty: Math.max(0, Math.floor(num(b.cartonQty, s.sales.cartonQty))),
+    cartonDiscountPct: pct('cartonDiscountPct', s.sales.cartonDiscountPct),
+    cutoffHour: Math.max(0, Math.min(23, Math.floor(num(b.cutoffHour, s.sales.cutoffHour)))),
+    newsletterCoupon: b.newsletterCoupon === '1',
+    newsletterKind: b.newsletterKind === 'amount' ? 'amount' : 'percent',
+    newsletterValue: Math.max(0, num(String(b.newsletterValue ?? '').replace(',', '.'), s.sales.newsletterValue)),
+    newsletterMinTotal: Math.max(0, num(b.newsletterMinTotal, s.sales.newsletterMinTotal)),
+    newsletterValidDays: Math.max(1, Math.floor(num(b.newsletterValidDays, s.sales.newsletterValidDays))),
+    reviewsAutoPublishVerified: b.reviewsAutoPublishVerified === '1',
+  });
+  settings.save('integrations', {
+    packetaApiKey: text('packetaApiKey', 40).replace(/[^a-z0-9]/gi, ''),
+    comgateMerchant: text('comgateMerchant', 20).replace(/\D/g, ''),
+    comgateTest: b.comgateTest === '1',
+    heurekaCategory: text('heurekaCategory', 200) || s.integrations.heurekaCategory,
   });
   settings.save('shipping', {
     freeFrom: parseCzk(b.freeFrom) ?? s.shipping.freeFrom,

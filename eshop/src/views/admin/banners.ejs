@@ -1,0 +1,28 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Bannery na úvodu</h1><a class="btn btn-wine btn-small" href="/admin/bannery/novy">Přidat banner</a></div>
+<p class="small muted">Na úvodní stránce se ukáže jeden velký banner a vedle něj až dva menší, vždy první platné podle pořadí. Banner s datem „do“ zmizí sám, třeba po skončení vánoční akce.</p>
+<div class="panel" style="padding:0">
+<table class="table">
+  <thead><tr><th>Nadpis</th><th>Umístění</th><th>Odkaz</th><th>Platnost</th><th class="r">Pořadí</th><th>Stav</th><th></th></tr></thead>
+  <tbody>
+    <% if (!banners.length) { %><tr><td colspan="7" class="muted">Zatím žádné bannery.</td></tr><% } %>
+    <% banners.forEach(function (b) { %>
+      <tr class="<%= b.active ? '' : 'inactive' %>">
+        <td><a href="/admin/bannery/<%= b.id %>"><b><%= b.title %></b></a><div class="muted small"><%= b.text %></div></td>
+        <td class="small"><%= b.placement === 'main' ? 'velký' : 'menší vpravo' %></td>
+        <td class="small"><%= b.link %></td>
+        <td class="small"><%= b.valid_from ? 'od ' + date(b.valid_from) : '' %> <%= b.valid_to ? 'do ' + date(b.valid_to) : '' %><%= !b.valid_from && !b.valid_to ? 'stále' : '' %></td>
+        <td class="r"><%= b.sort %></td>
+        <td><% if (liveIds.has(b.id)) { %><span class="status ok">na webu</span><% } else if (!b.active) { %><span class="status">vypnutý</span><% } else { %><span class="status warn">neukazuje se</span><% } %></td>
+        <td class="r">
+          <form method="post" action="/admin/bannery/<%= b.id %>/smazat" data-confirm="Smazat banner „<%= b.title %>“?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="linkbtn small" type="submit">Smazat</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('_bottom') %>

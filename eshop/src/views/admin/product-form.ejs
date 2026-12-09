@@ -49,7 +49,9 @@
         <div class="field"><label for="vat_rate">Sazba DPH</label><select id="vat_rate" name="vat_rate"><% [21, 12, 0].forEach(function (r) { %><option value="<%= r %>"<% if (String(f('vat_rate')) === String(r)) { %> selected<% } %>><%= r %> %</option><% }) %></select></div>
         <div class="field"><label for="stock">Skladem (ks)</label><input id="stock" name="stock" value="<%= f('stock') %>" inputmode="numeric"><div class="hint">Při zapnuté synchronizaci se přepisuje stavem z POHODY.</div></div>
         <label class="check"><input type="checkbox" name="active" value="1"<% if (String(f('active')) === '1') { %> checked<% } %>><span>V prodeji</span></label>
-        <label class="check"><input type="checkbox" name="featured" value="1"<% if (String(f('featured')) === '1') { %> checked<% } %>><span>Doporučený na úvodní stránce</span></label>
+        <label class="check"><input type="checkbox" name="featured" value="1"<% if (String(f('featured')) === '1') { %> checked<% } %>><span>Doporučený (řadí se výš ve výpisu)</span></label>
+        <div class="field"><label for="label">Štítek na kartě</label><input id="label" name="label" value="<%= f('label') %>" list="label-list" maxlength="30"><datalist id="label-list"><% ['Novinka', 'Tip sommeliéra', 'Limitovaná edice', 'Doprodej'].forEach(function (s) { %><option value="<%= s %>"><% }) %></datalist><div class="hint">„Novinka“ zařadí víno i mezi Novinky. Sleva se ukáže sama podle původní ceny.</div></div>
+        <% if (locals.alertsPending) { %><p class="small" style="margin:0"><b><%= alertsPending %></b> <%= plural(alertsPending, 'zákazník čeká', 'zákazníci čekají', 'zákazníků čeká') %> na e-mail, až bude víno skladem. Odešle se sám po naskladnění.</p><% } %>
       </fieldset>
       <fieldset class="box">
         <legend>Fotografie</legend>

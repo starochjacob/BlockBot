@@ -2,7 +2,13 @@
   <tbody>
     <tr><td>Zboží (<%= calc.quantity %> <%= plural(calc.quantity, 'lahev', 'lahve', 'lahví') %>)</td><td><%= czk(calc.itemsTotal) %></td></tr>
     <% if (calc.tierDiscount) { %>
-      <tr class="discount"><td>Věrnostní sleva <%= calc.discountPct %>&nbsp;% (<%= calc.tier.name %>)</td><td>−<%= czk(calc.tierDiscount) %></td></tr>
+      <tr class="discount"><td>Věrnostní sleva <%= calc.tierPct %>&nbsp;% (<%= calc.tier.name %>)</td><td>−<%= czk(calc.tierDiscount) %></td></tr>
+    <% } %>
+    <% if (calc.qtyDiscount) { %>
+      <tr class="discount"><td>Sleva za <%= calc.cartonQty %> a více lahví <%= calc.cartonPct %>&nbsp;%</td><td>−<%= czk(calc.qtyDiscount) %></td></tr>
+    <% } %>
+    <% if (calc.couponDiscount) { %>
+      <tr class="discount"><td>Slevový kód <%= calc.couponCode %></td><td>−<%= czk(calc.couponDiscount) %></td></tr>
     <% } %>
     <% if (calc.pointsDiscount) { %>
       <tr class="discount"><td>Uplatněné body (<%= calc.pointsUsed %>)</td><td>−<%= czk(calc.pointsDiscount) %></td></tr>

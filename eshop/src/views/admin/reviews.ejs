@@ -1,0 +1,28 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Hodnocení zákazníků</h1></div>
+<div class="filterbar">
+  <% [['pending', 'Čeká na schválení'], ['published', 'Zveřejněná'], ['hidden', 'Skrytá']].forEach(function (s) { %>
+    <a class="pill" href="/admin/hodnoceni?stav=<%= s[0] %>"<% if (status === s[0]) { %> aria-current="true"<% } %>><%= s[1] %> (<%= counts[s[0]] || 0 %>)</a>
+  <% }) %>
+</div>
+<% if (!reviews.length) { %><div class="panel muted">Žádná hodnocení v tomto stavu.</div><% } %>
+<% reviews.forEach(function (r) { %>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><a href="/vino/<%= r.product_slug %>" target="_blank"><b><%= r.product_name %></b></a> · <%- stars(r.rating) %> <%= r.rating %>/5</div>
+      <div class="small muted"><%= r.author %><% if (r.email) { %> (<%= r.email %>)<% } %>, <%= date(r.created_at) %><% if (r.verified) { %>, <span style="color:var(--ok)">ověřený nákup</span><% } %></div>
+    </div>
+    <p style="margin:10px 0"><%= r.text || '(bez textu)' %></p>
+    <form method="post" action="/admin/hodnoceni/<%= r.id %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="reply-<%= r.id %>">Odpověď obchodu (zobrazí se pod hodnocením)</label><textarea id="reply-<%= r.id %>" name="reply" rows="2"><%= r.reply || '' %></textarea></div>
+      <div class="actions-row">
+        <% if (r.status !== 'published') { %><button class="btn btn-wine btn-small" type="submit" name="action" value="publish">Zveřejnit</button><% } %>
+        <% if (r.status !== 'hidden') { %><button class="btn btn-ghost btn-small" type="submit" name="action" value="hide">Skrýt</button><% } %>
+        <button class="btn btn-ghost btn-small" type="submit" name="action" value="save">Uložit odpověď</button>
+        <button class="linkbtn small" type="submit" name="action" value="delete">Smazat</button>
+      </div>
+    </form>
+  </div>
+<% }) %>
+<%- include('_bottom') %>

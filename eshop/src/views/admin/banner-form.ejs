@@ -1,0 +1,47 @@
+<%- include('_top') %>
+<% var v = banner; var f = function (k) { return v[k] === null || v[k] === undefined ? '' : v[k]; }; var chosen = String(f('product_codes')).split(',').filter(Boolean); %>
+<div class="admin-head"><div><div class="crumbs"><a href="/admin/bannery">Bannery</a></div><h1><%= title %></h1></div></div>
+<% if (Object.keys(errors).length) { %><div class="flash err" role="alert">Opravte prosím zvýrazněná pole.</div><% } %>
+<form method="post" action="<%= banner.id ? '/admin/bannery/' + banner.id : '/admin/bannery/novy' %>" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="cols-3-1">
+    <div>
+      <fieldset class="box">
+        <legend>Text</legend>
+        <div class="form-grid">
+          <div class="field span-4<%= errors.title ? ' has-error' : '' %>"><label for="title">Nadpis</label><input id="title" name="title" value="<%= f('title') %>" maxlength="80" placeholder="Vánoční karton se slevou 10 %"><% if (errors.title) { %><div class="error"><%= errors.title %></div><% } %></div>
+          <div class="field span-4"><label for="text">Text pod nadpisem</label><input id="text" name="text" value="<%= f('text') %>" maxlength="200"></div>
+          <div class="field span-2"><label for="button">Text tlačítka</label><input id="button" name="button" value="<%= f('button') %>" maxlength="30"></div>
+          <div class="field span-2"><label for="link">Odkaz</label><input id="link" name="link" value="<%= f('link') %>" placeholder="/akce, /kategorie/prosecco-a-sumiva, /vina?odruda=Pálava"></div>
+        </div>
+      </fieldset>
+      <fieldset class="box">
+        <legend>Lahve v banneru</legend>
+        <p class="small muted" style="margin-top:0">Vyberte až 5 vín. Jejich fotky se v banneru postaví vedle sebe na barevné pozadí. Pokud nahrajete vlastní grafiku, lahve se neukážou.</p>
+        <div style="columns:2;column-gap:24px">
+          <% products.forEach(function (p) { %>
+            <label class="check"><input type="checkbox" name="product_codes" value="<%= p.code %>"<% if (chosen.includes(p.code)) { %> checked<% } %>><span><%= p.name %></span></label>
+          <% }) %>
+        </div>
+      </fieldset>
+    </div>
+    <div>
+      <fieldset class="box">
+        <legend>Zobrazení</legend>
+        <div class="field"><label for="placement">Umístění</label><select id="placement" name="placement"><option value="main"<% if (f('placement') !== 'side') { %> selected<% } %>>Velký vlevo</option><option value="side"<% if (f('placement') === 'side') { %> selected<% } %>>Menší vpravo</option></select></div>
+        <div class="field"><label for="theme">Barva pozadí</label><select id="theme" name="theme"><% var names = { sampanske: 'světle zlatá', zelene: 'šalvějová', ruzove: 'růžová', modre: 'modrošedá', sede: 'šedá' }; themes.forEach(function (t) { %><option value="<%= t %>"<% if (f('theme') === t) { %> selected<% } %>><%= names[t] %></option><% }) %></select></div>
+        <div class="field"><label for="sort">Pořadí</label><input id="sort" name="sort" value="<%= f('sort') %>" inputmode="numeric"><div class="hint">Menší číslo = dřív.</div></div>
+        <div class="field"><label for="valid_from">Platí od</label><input id="valid_from" type="date" name="valid_from" value="<%= f('valid_from') %>"></div>
+        <div class="field"><label for="valid_to">Platí do (včetně)</label><input id="valid_to" type="date" name="valid_to" value="<%= f('valid_to') %>"></div>
+        <label class="check"><input type="checkbox" name="active" value="1"<% if (String(f('active')) === '1') { %> checked<% } %>><span>Zapnutý</span></label>
+      </fieldset>
+      <fieldset class="box">
+        <legend>Vlastní grafika (nepovinné)</legend>
+        <% if (banner.image) { %><img src="/uploads/<%= banner.image %>" alt="" style="margin-bottom:10px"><label class="check"><input type="checkbox" name="remove_image" value="1"><span>Odstranit grafiku</span></label><% } %>
+        <div class="field<%= errors.image ? ' has-error' : '' %>"><label for="image">Nahrát obrázek</label><input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp"><div class="hint">Na šířku, ideálně 2400 × 1100 px. Levá část zůstane pod textem.</div><% if (errors.image) { %><div class="error"><%= errors.image %></div><% } %></div>
+      </fieldset>
+      <button class="btn btn-wine btn-block" type="submit">Uložit banner</button>
+    </div>
+  </div>
+</form>
+<%- include('_bottom') %>

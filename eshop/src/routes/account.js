@@ -11,15 +11,16 @@ const orders = require('../services/orders');
 
 const router = express.Router();
 
-function afterLogin(req, res) {
-  const back = req.session.returnTo;
-  delete req.session.returnTo;
+// back = adresa, kterou vrátil req.login() (session se při přihlášení obnovuje, returnTo v ní už není)
+function afterLogin(req, res, back) {
   res.redirect(back && back.startsWith('/') && !back.startsWith('//') ? back : req.user.role === 'admin' ? '/admin' : '/ucet');
 }
 
 router.get('/prihlaseni', (req, res) => {
   if (req.user) return res.redirect('/ucet');
-  if (req.query.zpet === 'pokladna') req.session.returnTo = '/pokladna';
+  const back = String(req.query.zpet || '');
+  if (back === 'pokladna') req.session.returnTo = '/pokladna';
+  else if (/^\/vino\/[a-z0-9-]+$/.test(back)) req.session.returnTo = `${back}#hodnoceni`;
   res.render('account/login', { title: 'Přihlášení', values: {}, error: null });
 });
 
@@ -38,8 +39,7 @@ router.post('/prihlaseni', (req, res) => {
     return res.status(401).render('account/login', { title: 'Přihlášení', values: { email }, error: 'E-mail nebo heslo nesedí. Zkontrolujte je a zkuste to znovu.' });
   }
   auth.clearFailures(req, email);
-  req.login(user);
-  afterLogin(req, res);
+  afterLogin(req, res, req.login(user));
 });
 
 router.post('/odhlaseni', (req, res) => {
@@ -73,11 +73,11 @@ router.post('/registrace', (req, res) => {
   const userId = Number(lastInsertRowid);
   loyalty.signupBonus(userId);
   const user = db.get('SELECT * FROM users WHERE id = ?', [userId]);
-  req.login(user);
+  const back = req.login(user);
   mail.send({ to: user.email, subject: 'Vítejte ve věrnostním programu', template: 'welcome', data: { user } }).catch(() => {});
   const bonus = loyalty.cfg().signupBonus;
   req.flash('ok', bonus > 0 ? `Účet je založený. Na uvítanou jsme vám připsali ${bonus} bodů.` : 'Účet je založený.');
-  afterLogin(req, res);
+  afterLogin(req, res, back);
 });
 
 // Zapomenuté heslo – odkaz platí 1 hodinu.

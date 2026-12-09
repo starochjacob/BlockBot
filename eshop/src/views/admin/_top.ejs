@@ -19,12 +19,16 @@
         ['/admin', 'Přehled', 0],
         ['/admin/objednavky', 'Objednávky', newOrders],
         ['/admin/produkty', 'Produkty', 0],
+        ['/admin/bannery', 'Bannery na úvodu', 0],
+        ['/admin/kupony', 'Slevové kódy', 0],
+        ['/admin/hodnoceni', 'Hodnocení', pendingReviews],
         ['/admin/zakaznici', 'Zákazníci', 0],
+        ['/admin/odberatele', 'Odběratelé novinek', 0],
         ['/admin/vernost', 'Věrnostní program', 0],
         ['/admin/pohoda', 'POHODA', pohodaErrors],
         ['/admin/nastaveni', 'Nastavení obchodu', 0]
       ].forEach(function (l) { var active = l[0] === '/admin' ? currentUrl.split('?')[0] === '/admin' || currentUrl.split('?')[0] === '/admin/' : currentUrl.indexOf(l[0]) === 0; %>
-        <li><a href="<%= l[0] %>"<% if (active) { %> aria-current="page"<% } %>><span><%= l[1] %></span><% if (l[2]) { %><span class="count<%= l[0] === '/admin/pohoda' ? ' err' : '' %>" title="<%= l[0] === '/admin/pohoda' ? 'Chyby synchronizace' : 'Nové objednávky' %>"><%= l[2] %></span><% } %></a></li>
+        <li><a href="<%= l[0] %>"<% if (active) { %> aria-current="page"<% } %>><span><%= l[1] %></span><% if (l[2]) { %><span class="count<%= l[0] === '/admin/pohoda' ? ' err' : '' %>" title="<%= l[0] === '/admin/pohoda' ? 'Chyby synchronizace' : l[0] === '/admin/hodnoceni' ? 'Čeká na schválení' : 'Nové objednávky' %>"><%= l[2] %></span><% } %></a></li>
       <% }) %>
     </ul>
   </nav>

@@ -4,66 +4,81 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= locals.title ? `${title} | ${shop.name}` : `${shop.name} – ${shop.tagline}` %></title>
-<meta name="description" content="<%= locals.description || `${shop.name}: ${shop.tagline}. Doprava po celé ČR, věrnostní program s body a trvalou slevou.` %>">
+<meta name="description" content="<%= locals.description || `${shop.name}: ${shop.tagline}. Odesíláme do 24 hodin, doprava zdarma od ${czk(freeFrom)}.` %>">
+<% if (locals.canonical) { %><link rel="canonical" href="<%= canonical %>">
+<meta property="og:url" content="<%= canonical %>"><% } %>
+<meta property="og:site_name" content="<%= shop.name %>">
+<meta property="og:title" content="<%= locals.title || shop.name %>">
+<% if (locals.ogImage) { %><meta property="og:image" content="<%= ogImage %>"><% } %>
+<% if (locals.noindex) { %><meta name="robots" content="noindex"><% } %>
 <link rel="preload" href="/fonts/libre-franklin/libre-franklin-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/libre-caslon-text/libre-caslon-text-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/fonts.css">
 <link rel="stylesheet" href="/static/css/shop.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231e3328'/%3E%3Cpath d='M8 27V15a8 8 0 0 1 16 0v12' fill='none' stroke='%23e9eee9' stroke-width='2'/%3E%3Cpath d='M12.5 27v-10a3.5 3.5 0 0 1 7 0v10' fill='none' stroke='%23e9eee9' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237b1d2e'/%3E%3Cpath d='M8 27V15a8 8 0 0 1 16 0v12' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M12.5 27v-10a3.5 3.5 0 0 1 7 0v10' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
+<% if (locals.jsonld) { %><script type="application/ld+json"><%- JSON.stringify(jsonld).replace(/</g, '\\u003c') %></script><% } %>
 <script src="/static/js/shop.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#obsah">Přeskočit na obsah</a>
 <div class="topbar">
   <div class="wrap">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7h12v9H2zM14 10h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Doprava zdarma od <%= czk(freeFrom) %></span>
-    <span class="opt">Odesíláme do 24 hodin</span>
-    <% if (loyaltyCfg.enabled) { %><span class="opt">S účtem trvalá sleva až <%= maxTierPct %>&nbsp;%</span><% } %>
+    <ul>
+      <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Doprava zdarma od <%= czk(freeFrom) %></li>
+      <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Objednávky do <%= dispatch.cutoffHour %>:00 odesíláme týž pracovní den</li>
+      <% if (sales.cartonDiscountPct > 0) { %><li class="opt"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>Sleva <%= sales.cartonDiscountPct %>&nbsp;% při nákupu <%= sales.cartonQty %> a více lahví</li><% } %>
+    </ul>
     <div class="end">
-      <a href="/kontakt">Osobní odběr</a>
-      <% if (shop.phone) { %><span><%= shop.phone %></span><% } %>
+      <a href="/doprava-a-platba">Doprava a platba</a>
+      <a href="/kontakt">Kontakt</a>
+      <% if (shop.phone) { %><span class="phone"><a href="tel:<%= shop.phone.replace(/\s/g, '') %>"><b><%= shop.phone %></b></a><% if (shop.hours) { %> <span class="opt">(<%= shop.hours %>)</span><% } %></span><% } %>
     </div>
   </div>
 </div>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="wordmark" href="/" aria-label="<%= shop.name %>, úvodní stránka">
-      <svg viewBox="0 0 30 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 38V16a12 12 0 0 1 24 0v22" stroke-width="1.7"/><path d="M9.5 38V20a5.5 5.5 0 0 1 11 0v18" stroke-width="1.3"/><path d="M0 38.5h30" stroke-width="1.7"/><path d="M15 9.5v3" stroke-width="1.3"/></svg>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" data-menu>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      Menu
+    </button>
+    <a class="logo" href="/" aria-label="<%= shop.name %>, úvodní stránka">
+      <svg viewBox="0 0 30 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 38V16a12 12 0 0 1 24 0v22" stroke-width="2.2"/><path d="M9.5 38V20a5.5 5.5 0 0 1 11 0v18" stroke-width="1.6"/><path d="M0 38.5h30" stroke-width="2.2"/></svg>
       <span><span class="name"><%= shop.name %></span><small><%= shop.tagline %></small></span>
     </a>
     <form class="search" action="/vina" method="get" role="search">
       <label class="visually-hidden" for="q">Hledat víno</label>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-      <input id="q" type="search" name="q" placeholder="Hledat odrůdu, vinařství nebo oblast" value="<%= locals.filters ? filters.q : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input id="q" type="search" name="q" placeholder="Hledejte víno, odrůdu nebo vinařství" value="<%= locals.filters ? filters.q : '' %>" autocomplete="off">
+      <button type="submit">Hledat</button>
     </form>
     <div class="tools">
       <% if (user) { %>
         <a class="tool" href="<%= user.role === 'admin' ? '/admin' : '/ucet' %>">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
-          <span class="label"><%= user.role === 'admin' ? 'Administrace' : (user.first_name || 'Můj účet') %></span>
-          <% if (user.role !== 'admin' && loyaltyCfg.enabled) { %><span class="tierchip label" title="Věrnostní body"><%= points(user.points) %></span><% } %>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+          <span class="label"><small><%= user.role === 'admin' ? 'Administrace' : (user.first_name || 'Můj účet') %></small>
+          <% if (user.role !== 'admin' && loyaltyCfg.enabled) { %><b class="pts"><%= points(user.points) %></b><% } else { %><b>Můj účet</b><% } %></span>
         </a>
       <% } else { %>
         <a class="tool" href="/prihlaseni">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
-          <span class="label">Přihlásit</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+          <span class="label"><small>Přihlášení</small><b>Můj účet</b></span>
         </a>
       <% } %>
-      <a class="tool" href="/kosik" aria-label="Košík, <%= cartCount %> <%= plural(cartCount, 'lahev', 'lahve', 'lahví') %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-        <span class="label">Košík</span>
-        <% if (cartCount) { %><span class="badge"><%= cartCount %></span><% } %>
+      <a class="tool tool--cart" href="/kosik" aria-label="Košík, <%= cartCount %> <%= plural(cartCount, 'lahev', 'lahve', 'lahví') %><%= cartCount ? ', ' + czk(cartTotal) : '' %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>
+        <span class="label"><small>Košík</small><b data-cart-total><%= cartCount ? czk(cartTotal) : 'je prázdný' %></b></span>
+        <span class="badge" data-cart-count<% if (!cartCount) { %> hidden<% } %>><%= cartCount %></span>
       </a>
     </div>
   </div>
-  <nav class="nav wrap" aria-label="Kategorie">
-    <ul>
+  <nav class="nav" id="menu" aria-label="Sortiment">
+    <ul class="wrap">
+      <li><a href="/vina"<% if (path === '/vina') { %> aria-current="page"<% } %>>Všechna vína</a></li>
       <% categories.forEach(function (c) { %>
         <li><a href="/kategorie/<%= c.slug %>"<% if (path === '/kategorie/' + c.slug) { %> aria-current="page"<% } %>><%= c.name %></a></li>
       <% }) %>
-      <li><a href="/vina"<% if (path === '/vina') { %> aria-current="page"<% } %>>Všechna vína</a></li>
-      <li><a href="/doprava-a-platba"<% if (path === '/doprava-a-platba') { %> aria-current="page"<% } %>>Doprava a platba</a></li>
-      <% if (loyaltyCfg.enabled) { %><li class="nav-loyalty"><a href="/vernostni-program"<% if (path === '/vernostni-program') { %> aria-current="page"<% } %>>Věrnostní program</a></li><% } %>
+      <li><a href="/novinky"<% if (path === '/novinky') { %> aria-current="page"<% } %>>Novinky</a></li>
+      <li class="nav-sale"><a href="/akce"<% if (path === '/akce') { %> aria-current="page"<% } %>>Akce</a></li>
+      <% if (loyaltyCfg.enabled) { %><li class="nav-end"><a href="/vernostni-program"<% if (path === '/vernostni-program') { %> aria-current="page"<% } %>>Věrnostní program</a></li><% } %>
     </ul>
   </nav>
 </header>

@@ -1,84 +1,89 @@
 <%- include('../partials/head') %>
-<% if (category) { %>
-<section class="cat-hero">
-  <img src="<%= photo(category.slug, 1600) %>" srcset="<%= photoSrcset(category.slug) %>" sizes="(max-width: 760px) 100vw, 50vw" alt="">
-  <div class="wrap">
-    <div class="crumbs"><a href="/">Úvod</a> / <a href="/vina">Vína</a> / <%= category.name %></div>
-    <h1><%= title %></h1>
-    <p><%= category.description %></p>
-  </div>
-</section>
-<% } %>
 <div class="wrap">
-  <% if (!category) { %>
   <div class="page-head">
-    <div class="crumbs"><a href="/">Úvod</a> / Vína</div>
-    <h1><%= title %></h1>
+    <nav class="crumbs" aria-label="Drobečková navigace"><a href="/">Úvod</a> › <% if (category || scope) { %><a href="/vina">Vína</a> › <%= heading %><% } else { %>Vína<% } %></nav>
+    <h1><%= heading %><span class="count"><%= total %> <%= plural(total, 'víno', 'vína', 'vín') %></span></h1>
+    <% if (lead) { %><p><%= lead %></p><% } %>
+    <% if (chips.length) { %>
+      <nav class="chips" aria-label="<%= category ? 'Odrůdy' : 'Kategorie' %>">
+        <% chips.forEach(function (c) { %><a href="<%= c.url %>"<% if (c.current) { %> aria-current="true"<% } %>><%= c.label %><% if (c.n) { %> <small><%= c.n %></small><% } %></a><% }) %>
+      </nav>
+    <% } %>
   </div>
-  <% } %>
   <div class="catalog">
     <details class="filterbox" data-desktop-open>
-    <summary>Filtrovat vína</summary>
-    <form class="filters" method="get" data-autosubmit>
-      <% if (filters.q) { %><input type="hidden" name="q" value="<%= filters.q %>"><% } %>
-      <% if (facets.sweetness.length) { %>
-      <fieldset>
-        <legend>Sladkost</legend>
-        <% facets.sweetness.forEach(function (f) { %>
-          <label class="check"><input type="checkbox" name="sladkost" value="<%= f.value %>"<% if (filters.sweetness.includes(f.value)) { %> checked<% } %>><span><%= f.value %> <span class="count">(<%= f.n %>)</span></span></label>
+      <summary>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        Filtrovat<% if (active.length) { %> (<%= active.length %>)<% } %>
+      </summary>
+      <form class="filters" method="get" data-autosubmit>
+        <% if (filters.q) { %><input type="hidden" name="q" value="<%= filters.q %>"><% } %>
+        <% if (filters.sort !== 'doporucene') { %><input type="hidden" name="razeni" value="<%= filters.sort %>"><% } %>
+        <fieldset>
+          <legend>Cena za lahev</legend>
+          <div class="range">
+            <label class="visually-hidden" for="cena_od">Cena od (Kč)</label>
+            <input id="cena_od" type="number" name="cena_od" min="0" step="10" inputmode="numeric" placeholder="od <%= Math.floor((range.min || 0) / 100) %>" value="<%= filters.priceFrom || '' %>">
+            <span>–</span>
+            <label class="visually-hidden" for="cena_do">Cena do (Kč)</label>
+            <input id="cena_do" type="number" name="cena_do" min="0" step="10" inputmode="numeric" placeholder="do <%= Math.ceil((range.max || 0) / 100) %>" value="<%= filters.priceTo || '' %>">
+            <span>Kč</span>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Dostupnost a cena</legend>
+          <label class="check"><input type="checkbox" name="skladem" value="1"<% if (filters.inStock) { %> checked<% } %>><span>Jen skladem</span></label>
+          <% if (scope !== 'akce') { %><label class="check"><input type="checkbox" name="akce" value="1"<% if (filters.onSale) { %> checked<% } %>><span>V akci</span></label><% } %>
+        </fieldset>
+        <% facets.forEach(function (f) { %>
+        <fieldset>
+          <legend><%= f.label %></legend>
+          <div class="<%= f.values.length > 8 ? 'more' : '' %>">
+          <% f.values.forEach(function (v) { %>
+            <label class="check"><input type="checkbox" name="<%= f.key %>" value="<%= v.value %>"<% if (f.chosen.includes(v.value)) { %> checked<% } %>><span><%= v.value %> <span class="count">(<%= v.n %>)</span></span></label>
+          <% }) %>
+          </div>
+        </fieldset>
         <% }) %>
-      </fieldset>
-      <% } %>
-      <% if (facets.countries.length > 1) { %>
-      <fieldset>
-        <legend>Země</legend>
-        <label class="check"><input type="radio" name="zeme" value=""<% if (!filters.country) { %> checked<% } %>><span>Všechny</span></label>
-        <% facets.countries.forEach(function (f) { %>
-          <label class="check"><input type="radio" name="zeme" value="<%= f.value %>"<% if (filters.country === f.value) { %> checked<% } %>><span><%= f.value %> <span class="count">(<%= f.n %>)</span></span></label>
-        <% }) %>
-      </fieldset>
-      <% } %>
-      <fieldset>
-        <legend>Cena</legend>
-        <% [['', 'Jakákoli'], ['250', 'do 250 Kč'], ['350', 'do 350 Kč'], ['500', 'do 500 Kč']].forEach(function (o) { %>
-          <label class="check"><input type="radio" name="do" value="<%= o[0] %>"<% if (String(filters.maxPrice || '') === o[0]) { %> checked<% } %>><span><%= o[1] %></span></label>
-        <% }) %>
-      </fieldset>
-      <fieldset>
-        <legend>Dostupnost</legend>
-        <label class="check"><input type="checkbox" name="skladem" value="1"<% if (filters.inStock) { %> checked<% } %>><span>Jen skladem</span></label>
-      </fieldset>
-      <input type="hidden" name="razeni" value="<%= filters.sort %>">
-      <button class="btn btn-ghost btn-small js-hide" type="submit">Použít filtr</button>
-    </form>
+        <button class="btn btn-dark btn-block js-hide" type="submit">Zobrazit vína</button>
+      </form>
     </details>
     <div>
-      <div class="toolbar">
-        <span class="muted"><%= products.length %> <%= plural(products.length, 'víno', 'vína', 'vín') %></span>
-        <form method="get" data-autosubmit>
-          <% if (filters.q) { %><input type="hidden" name="q" value="<%= filters.q %>"><% } %>
-          <% filters.sweetness.forEach(function (s) { %><input type="hidden" name="sladkost" value="<%= s %>"><% }) %>
-          <% if (filters.country) { %><input type="hidden" name="zeme" value="<%= filters.country %>"><% } %>
-          <% if (filters.maxPrice) { %><input type="hidden" name="do" value="<%= filters.maxPrice %>"><% } %>
-          <% if (filters.inStock) { %><input type="hidden" name="skladem" value="1"><% } %>
-          <label class="visually-hidden" for="razeni">Řazení</label>
-          <select id="razeni" name="razeni">
-            <% [['doporucene', 'Doporučené'], ['cena-vzestupne', 'Od nejlevnějšího'], ['cena-sestupne', 'Od nejdražšího'], ['rocnik', 'Nejnovější ročník']].forEach(function (o) { %>
-              <option value="<%= o[0] %>"<% if (filters.sort === o[0]) { %> selected<% } %>><%= o[1] %></option>
-            <% }) %>
-          </select>
-          <button class="btn btn-ghost btn-small js-hide" type="submit">Seřadit</button>
-        </form>
+      <nav class="sorter" aria-label="Řazení">
+        <% sorts.forEach(function (s) { %><a href="<%= s.url %>"<% if (s.current) { %> aria-current="true"<% } %>><%= s.label %></a><% }) %>
+        <span class="total"><%= total %> <%= plural(total, 'víno', 'vína', 'vín') %></span>
+      </nav>
+      <div class="mobile-sort">
+        <label class="visually-hidden" for="razeni-m">Řazení</label>
+        <select id="razeni-m" data-nav>
+          <% sorts.forEach(function (s) { %><option value="<%= s.url %>"<% if (s.current) { %> selected<% } %>><%= s.label %></option><% }) %>
+        </select>
+        <span class="total"><%= total %> <%= plural(total, 'víno', 'vína', 'vín') %></span>
       </div>
+      <% if (active.length) { %>
+        <div class="active-filters">
+          <% active.forEach(function (a) { %><a href="<%= a.url %>" aria-label="Zrušit filtr <%= a.label %>"><%= a.label %></a><% }) %>
+          <a class="clear" href="<%= clearUrl %>">Zrušit vše</a>
+        </div>
+      <% } %>
       <% if (products.length) { %>
-        <div class="grid cols-3">
+        <div class="grid cols-4">
           <% products.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
         </div>
+        <% if (pages > 1) { %>
+        <nav class="pager" aria-label="Stránky">
+          <% if (page > 1) { %><a href="<%= pageUrl(page - 1) %>" rel="prev">Předchozí</a><% } %>
+          <% for (let n = 1; n <= pages; n++) { %>
+            <% if (n === page) { %><span aria-current="page"><%= n %></span><% } else { %><a href="<%= pageUrl(n) %>"><%= n %></a><% } %>
+          <% } %>
+          <% if (page < pages) { %><a href="<%= pageUrl(page + 1) %>" rel="next">Další</a><% } %>
+        </nav>
+        <% } %>
       <% } else { %>
         <div class="empty">
-          <h2>Tomu nic neodpovídá</h2>
-          <p>Zkuste ubrat některý filtr nebo hledat jinou odrůdu.</p>
-          <a class="btn btn-ghost" href="<%= category ? '/kategorie/' + category.slug : '/vina' %>">Zrušit filtry</a>
+          <h2>Žádné víno neodpovídá filtrům</h2>
+          <p>Zkuste některý filtr zrušit nebo hledat jinou odrůdu či vinařství.</p>
+          <a class="btn btn-ghost" href="<%= clearUrl %>">Zrušit filtry</a>
         </div>
       <% } %>
     </div>
