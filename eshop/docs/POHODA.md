@@ -35,6 +35,7 @@ Párování probíhá **podle kódu**. Kód zásoby u produktu v e-shopu (pole �
 
 Založte v POHODĚ samostatného uživatele, například `eshop`, s heslem. Uživatel potřebuje:
 
+- právo **POHODA mServer** (Práva → Administrátorské funkce);
 - právo na **XML import/export** (datová komunikace);
 - právo zapisovat do agend **Objednávky přijaté** a **Vydané faktury**;
 - právo číst agendu **Zásoby** (pro načítání skladu a cen).

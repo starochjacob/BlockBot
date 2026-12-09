@@ -1,0 +1,11 @@
+# Caddy: reverzní proxy s automatickým HTTPS (certifikát Let's Encrypt si vyřídí sám).
+# Nahraďte vasevinoteka.cz svou doménou a soubor uložte jako /etc/caddy/Caddyfile.
+
+www.vasevinoteka.cz {
+	redir https://vasevinoteka.cz{uri} permanent
+}
+
+vasevinoteka.cz {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

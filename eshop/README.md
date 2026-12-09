@@ -116,36 +116,21 @@ Kontrolní seznam je i na úvodní stránce administrace.
 
 ## Nasazení na server
 
-- Běží jako běžná Node.js aplikace, například přes systemd nebo PM2 za nginx či Caddy s HTTPS.
-- V `.env` nastavte:
+Celý postup je v [docs/SPUSTENI.md](docs/SPUSTENI.md):
 
-  ```
-  NODE_ENV=production
-  BASE_URL=https://www.vasevinoteka.cz
-  TRUST_PROXY=true
-  ```
+- volba mezi vlastním e-shopem a platformami jako Shoptet, WooCommerce a Shopify;
+- doména, e-mail a server;
+- instalace krok za krokem, HTTPS;
+- propojení s POHODOU v kanceláři;
+- zálohy a aktualizace.
 
-  `TRUST_PROXY` zapněte, pokud aplikace běží za proxy.
-- Všechna data jsou ve složce `DATA_DIR` (výchozí `data/`): databáze, nahrané fotky, e-maily a XML exporty. **Tuto složku zálohujte.** Za běhu ji bezpečně zazálohujete příkazem `sqlite3 data/eshop.sqlite ".backup zaloha.sqlite"`.
-- Pro mServer musí server s e-shopem dosáhnout na počítač s POHODOU. Ten bývá v kanceláři, takže použijte VPN nebo zveřejněný port s HTTPS. Více v návodu k POHODĚ.
+Připravené soubory jsou ve složce `deploy/`:
 
-Příklad služby pro systemd (`/etc/systemd/system/vinoteka.service`):
+- `vinoteka.service`: služba pro systemd;
+- `Caddyfile`: reverzní proxy s automatickým HTTPS;
+- `zaloha.sh`: denní záloha databáze a fotek.
 
-```ini
-[Unit]
-Description=Vinotéka e-shop
-After=network.target
-
-[Service]
-WorkingDirectory=/srv/vinoteka/eshop
-ExecStart=/usr/bin/npm start
-Restart=always
-User=vinoteka
-Environment=NODE_ENV=production
-
-[Install]
-WantedBy=multi-user.target
-```
+Všechna data jsou ve složce `DATA_DIR` (výchozí `data/`): databáze, nahrané fotky, e-maily a XML exporty. **Tuto složku zálohujte.**
 
 ## Technické poznámky
 
@@ -175,4 +160,6 @@ WantedBy=multi-user.target
   public/              CSS, JavaScript, písma
   test/                testy (npm test)
   docs/POHODA.md       návod k napojení na POHODU
+  docs/SPUSTENI.md     jak e-shop spustit: doména, server, platformy, zálohy
+  deploy/              systemd služba, Caddyfile, zálohovací skript
   ```

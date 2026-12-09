@@ -1,0 +1,24 @@
+# systemd služba e-shopu. Uložte jako /etc/systemd/system/vinoteka.service
+# a spusťte: sudo systemctl daemon-reload && sudo systemctl enable --now vinoteka
+[Unit]
+Description=Vinoteka e-shop
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vinoteka
+WorkingDirectory=/srv/vinoteka/app/eshop
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.js
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=5
+# Zabezpečení: služba smí zapisovat jen do své složky.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/vinoteka/app/eshop/data
+
+[Install]
+WantedBy=multi-user.target
