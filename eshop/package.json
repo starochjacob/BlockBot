@@ -13,16 +13,18 @@
     "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
     "seed": "node --disable-warning=ExperimentalWarning src/db/seed.js",
     "pohoda:mock": "node --disable-warning=ExperimentalWarning src/pohoda/mock-server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "foto": "node scripts/foto.js"
   },
   "dependencies": {
-    "@fontsource/alegreya": "^5.3.1",
-    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/libre-caslon-text": "^5.3.1",
+    "@fontsource/libre-franklin": "^5.3.1",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "fast-xml-parser": "^5.12.1",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.5",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
   }
 }

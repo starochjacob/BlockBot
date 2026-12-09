@@ -40,6 +40,62 @@
     });
   });
 
+  // Filtry v katalogu: na počítači otevřené, na mobilu sbalené pod tlačítkem.
+  $$('details[data-desktop-open]').forEach(function (d) {
+    if (window.matchMedia('(min-width: 1001px)').matches) d.open = true;
+  });
+
+  // Zvětšení fotografie lahve (plné rozlišení). Klepnutí přiblíží, druhé oddálí.
+  $$('[data-zoom]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var box = document.createElement('div');
+      box.className = 'zoom';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', 'Fotografie v plném rozlišení');
+      var img = document.createElement('img');
+      img.alt = btn.querySelector('img') ? btn.querySelector('img').alt : '';
+      img.src = btn.getAttribute('data-zoom');
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'close';
+      close.setAttribute('aria-label', 'Zavřít');
+      close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+      var tip = document.createElement('span');
+      tip.className = 'tip';
+      tip.textContent = 'Klepnutím přiblížíte detail etikety';
+      box.appendChild(img);
+      box.appendChild(close);
+      box.appendChild(tip);
+      document.body.appendChild(box);
+      var prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      close.focus();
+      function shut() {
+        box.remove();
+        document.body.style.overflow = prevOverflow;
+        document.removeEventListener('keydown', onKey);
+        btn.focus();
+      }
+      function onKey(e) { if (e.key === 'Escape') shut(); }
+      document.addEventListener('keydown', onKey);
+      close.addEventListener('click', function (e) { e.stopPropagation(); shut(); });
+      img.addEventListener('click', function (e) {
+        var r = img.getBoundingClientRect();
+        var fx = (e.clientX - r.left) / r.width;
+        var fy = (e.clientY - r.top) / r.height;
+        var big = box.classList.toggle('big');
+        tip.textContent = big ? 'Klepnutím oddálíte' : 'Klepnutím přiblížíte detail etikety';
+        if (big) {
+          var r2 = img.getBoundingClientRect();
+          box.scrollLeft = fx * r2.width - box.clientWidth / 2;
+          box.scrollTop = fy * r2.height - box.clientHeight / 2;
+        }
+      });
+      box.addEventListener('click', function (e) { if (e.target === box && !box.classList.contains('big')) shut(); });
+    });
+  });
+
   // ---- Pokladna ----
   var checkout = document.getElementById('checkout');
   if (!checkout) return;

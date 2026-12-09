@@ -1,38 +1,50 @@
 <%- include('../partials/head') %>
 <section class="hero">
+  <picture>
+    <source media="(max-width: 760px)" srcset="<%= photoSrcset('uvod-mobil') %>" sizes="100vw">
+    <img src="<%= photo('uvod', 1600) %>" srcset="<%= photoSrcset('uvod') %>" sizes="100vw" alt="Lahve moravského vína a prosecca ve sklepě" fetchpriority="high">
+  </picture>
   <div class="wrap">
-    <div>
-      <h1>Víno z moravských sklepů a prosecco z Veneta</h1>
-      <p>Vína od rodinných vinařství z Moravy a prosecco DOC a DOCG. Doručíme po celé republice, obvykle do dvou pracovních dnů.</p>
-      <div class="actions">
-        <a class="btn btn-straw" href="/vina">Vybrat víno</a>
-        <% if (loyaltyCfg.enabled) { %><a class="btn btn-ghost" href="/vernostni-program">Jak funguje věrnostní program</a><% } %>
-      </div>
-    </div>
-    <div class="rack" aria-label="Ochutnávka sortimentu">
-      <% heroBottles.forEach(function (p) { %>
-        <a href="/vino/<%= p.slug %>"><img src="<%= productImage(p) %>" alt="<%= p.name %>" width="120" height="318"><span><%= p.variety %></span></a>
-      <% }) %>
+    <h1>Víno z moravských sklepů a prosecco z Veneta</h1>
+    <p>Vína od rodinných vinařství z Mikulovska, Znojemska a Velkopavlovicka a prosecco DOC a DOCG. Doručíme po celé republice, obvykle do dvou pracovních dnů.</p>
+    <div class="actions">
+      <a class="btn btn-light" href="/vina">Vybrat víno</a>
+      <% if (loyaltyCfg.enabled) { %><a class="btn btn-ghost" href="/vernostni-program">Věrnostní program</a><% } %>
     </div>
   </div>
-  <div class="hero-foot"></div>
 </section>
 
 <section class="promise" aria-label="Proč nakoupit u nás">
   <div class="wrap"><ul>
     <li>
-      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9h16v13H3zM19 13h6l4 5v4h-10z"/><circle cx="9" cy="24" r="2.5"/><circle cx="24" cy="24" r="2.5"/></svg>
-      <span><b>Doprava zdarma od <%= czk(locals.freeFrom || 200000) %></b>Zásilkovna i kurýr PPL, nebo osobní odběr.</span>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 9h16v13H3zM19 13h6l4 5v4h-10z"/><circle cx="9" cy="24" r="2.5"/><circle cx="24" cy="24" r="2.5"/></svg>
+      <span><b>Doprava zdarma od <%= czk(freeFrom) %></b>Zásilkovna, PPL nebo osobní odběr</span>
     </li>
     <li>
-      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 9v14M11 13.5c0-2 2.2-3 5-3s5 1 5 3-2 3-5 3.5-5 1.5-5 3.5 2.2 3 5 3 5-1 5-3"/></svg>
-      <span><b>Body za každý nákup</b>Za každých <%= loyaltyCfg.czkPerPoint %> Kč jeden bod, při další objednávce je uplatníte jako slevu.</span>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 10l12-6 12 6v12l-12 6-12-6z"/><path d="M4 10l12 6 12-6M16 16v12"/></svg>
+      <span><b>Bezpečné balení</b>Rozbitou lahev vyměníme</span>
     </li>
     <li>
-      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10l12-6 12 6v12l-12 6-12-6z"/><path d="M4 10l12 6 12-6M16 16v12"/></svg>
-      <span><b>Lahve v bezpečném balení</b>Každou lahev balíme do kartonové proložky. Rozbitou vyměníme.</span>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 9v14M11 13.5c0-2 2.2-3 5-3s5 1 5 3-2 3-5 3.5-5 1.5-5 3.5 2.2 3 5 3 5-1 5-3"/></svg>
+      <span><b>Body za každý nákup</b><%= loyaltyCfg.czkPerPoint %> Kč = 1 bod do další objednávky</span>
+    </li>
+    <li>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="2"/><path d="M3 12h26M7 20h6"/></svg>
+      <span><b>Platba kartou i QR kódem</b>Nebo převodem či na dobírku</span>
     </li>
   </ul></div>
+</section>
+
+<section class="section wrap" aria-labelledby="kategorie">
+  <div class="section-head"><h2 id="kategorie">Co si dnes otevřete?</h2></div>
+  <div class="cats">
+    <% categories.forEach(function (c) { %>
+      <a class="cat" href="/kategorie/<%= c.slug %>">
+        <img src="<%= photo(c.slug, 800) %>" srcset="<%= photoSrcset(c.slug) %>" sizes="(max-width: 1000px) 50vw, 310px" alt="" loading="lazy" decoding="async">
+        <span><b><%= c.name %></b><small><%= counts[c.id] || 0 %> <%= plural(counts[c.id] || 0, 'víno', 'vína', 'vín') %></small></span>
+      </a>
+    <% }) %>
+  </div>
 </section>
 
 <% if (featured.length) { %>
@@ -41,42 +53,46 @@
     <h2 id="doporucujeme">Doporučujeme tento měsíc</h2>
     <a href="/vina">Celá nabídka</a>
   </div>
-  <div class="shelf">
-    <% featured.slice(0, 4).forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
+  <div class="grid">
+    <% featured.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
   </div>
 </section>
 <% } %>
 
-<% shelves.forEach(function (s) { if (!s.products.length) return; %>
-<section class="section wrap" aria-labelledby="k-<%= s.category.slug %>">
-  <div class="section-head">
-    <h2 id="k-<%= s.category.slug %>"><%= s.category.name %></h2>
-    <a href="/kategorie/<%= s.category.slug %>">Všechna <%= s.category.name.toLowerCase() %></a>
-  </div>
-  <p class="muted"><%= s.category.description %></p>
-  <div class="shelf">
-    <% s.products.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
+<% if (loyaltyCfg.enabled) { %>
+<section class="loyal" aria-labelledby="vernost">
+  <div class="wrap">
+    <div class="loyal__img"><img src="<%= photo('vernost', 1600) %>" srcset="<%= photoSrcset('vernost') %>" sizes="(max-width: 1000px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></div>
+    <div class="loyal__text">
+      <h2 id="vernost">Čím víc ochutnáte, tím levněji nakupujete</h2>
+      <p>S účtem sbíráte body za každý nákup a s rostoucí celkovou útratou postupujete na vyšší úroveň. Sleva úrovně platí trvale na všechno víno, bez slevových kódů.</p>
+      <table class="tiers">
+        <thead><tr><th>Úroveň</th><th>Celková útrata</th><th>Trvalá sleva</th><th>Body</th></tr></thead>
+        <tbody>
+          <% tiers.forEach(function (t) { %>
+            <tr class="<%= locals.tier && tier.code === t.code && user ? 'current' : '' %>">
+              <td><%= t.name %></td>
+              <td><%= t.minSpent ? 'od ' + czk(t.minSpent) : 'po registraci' %></td>
+              <td class="pct"><%= t.discountPct %>&nbsp;%</td>
+              <td><%= t.pointsMultiplier > 1 ? '×' + String(t.pointsMultiplier).replace('.', ',') : '×1' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!user) { %><a class="btn btn-wine" href="/registrace">Založit účet a získat <%= points(loyaltyCfg.signupBonus) %></a><% } else { %><a class="btn btn-ghost" href="/ucet">Můj věrnostní účet</a><% } %>
+    </div>
   </div>
 </section>
-<% }) %>
+<% } %>
 
-<% if (loyaltyCfg.enabled) { %>
-<section class="ladder" aria-labelledby="vernost">
-  <div class="wrap">
-    <h2 id="vernost">Čím víc ochutnáte, tím levněji nakupujete</h2>
-    <p>S účtem sbíráte body za každý nákup a s rostoucí celkovou útratou postupujete na vyšší úroveň. Sleva úrovně platí trvale na všechno zboží.</p>
-    <ol class="steps">
-      <% tiers.forEach(function (t) { %>
-        <li class="<%= locals.tier && tier.code === t.code ? 'current' : '' %>">
-          <div class="rung">
-            <span class="pct"><%= t.discountPct %>&nbsp;%</span>
-            <span class="name"><%= t.name %></span>
-            <span class="from"><%= t.minSpent ? 'od útraty ' + czk(t.minSpent) : 'hned po registraci' %><% if (t.pointsMultiplier > 1) { %>, body ×<%= String(t.pointsMultiplier).replace('.', ',') %><% } %></span>
-          </div>
-        </li>
-      <% }) %>
-    </ol>
-    <% if (!user) { %><p style="margin-top:24px"><a class="btn btn-glass" href="/registrace">Založit účet a získat <%= points(loyaltyCfg.signupBonus) %></a></p><% } %>
+<% if (bubbles.length) { %>
+<section class="section wrap" aria-labelledby="bublinky">
+  <div class="section-head">
+    <h2 id="bublinky"><%= sparkling.name %></h2>
+    <a href="/kategorie/<%= sparkling.slug %>">Všechna prosecca a sekty</a>
+  </div>
+  <div class="grid">
+    <% bubbles.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
   </div>
 </section>
 <% } %>

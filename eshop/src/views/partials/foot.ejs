@@ -3,7 +3,7 @@
   <div class="wrap">
     <div class="cols">
       <div>
-        <h3><%= shop.name %></h3>
+        <h3 class="brandname"><%= shop.name %></h3>
         <p><%= shop.companyName %><br><%= shop.street %>, <%= shop.zip %> <%= shop.city %><% if (shop.ico) { %><br>IČO <%= shop.ico %><% if (shop.dic) { %>, DIČ <%= shop.dic %><% } %><% } %></p>
         <p><a href="mailto:<%= shop.email %>"><%= shop.email %></a><br><%= shop.phone %></p>
       </div>
@@ -13,6 +13,7 @@
           <li><a href="/doprava-a-platba">Doprava a platba</a></li>
           <li><a href="/vernostni-program">Věrnostní program</a></li>
           <li><a href="/kontakt">Kontakt a osobní odběr</a></li>
+          <li><a href="<%= user ? '/ucet' : '/prihlaseni' %>">Můj účet</a></li>
         </ul>
       </div>
       <div>
@@ -29,6 +30,7 @@
         </ul>
       </div>
     </div>
+    <p class="pay">Platba kartou, bankovním převodem s QR kódem nebo na dobírku. Doručujeme Zásilkovnou a PPL po celé České republice.</p>
     <div class="legal">
       <span>Alkoholické nápoje prodáváme pouze osobám starším 18 let. Pijte zodpovědně.</span>
       <span>© <%= new Date().getFullYear() %> <%= shop.companyName %></span>
@@ -43,7 +45,7 @@
     <form class="actions" method="post" action="/overeni-veku">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="back" value="<%= path %>">
-      <button class="btn btn-glass btn-block" type="submit" autofocus>Ano, je mi 18 let</button>
+      <button class="btn btn-wine btn-block" type="submit" autofocus>Ano, je mi 18 let</button>
       <span class="no">Pokud vám 18 let není, web prosím opusťte.</span>
     </form>
   </div>

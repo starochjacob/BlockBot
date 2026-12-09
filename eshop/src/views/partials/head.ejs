@@ -5,36 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= locals.title ? `${title} | ${shop.name}` : `${shop.name} – ${shop.tagline}` %></title>
 <meta name="description" content="<%= locals.description || `${shop.name}: ${shop.tagline}. Doprava po celé ČR, věrnostní program s body a trvalou slevou.` %>">
-<link rel="preload" href="/fonts/alegreya/alegreya-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/libre-franklin/libre-franklin-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/libre-caslon-text/libre-caslon-text-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/fonts.css">
 <link rel="stylesheet" href="/static/css/shop.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M13 2h6v8c0 3 4 4 4 8v12H9V18c0-4 4-5 4-8z' fill='%231f3a2e'/%3E%3Crect x='9' y='19' width='14' height='6' fill='%23c9a646'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231e3328'/%3E%3Cpath d='M8 27V15a8 8 0 0 1 16 0v12' fill='none' stroke='%23e9eee9' stroke-width='2'/%3E%3Cpath d='M12.5 27v-10a3.5 3.5 0 0 1 7 0v10' fill='none' stroke='%23e9eee9' stroke-width='1.5'/%3E%3C/svg%3E">
 <script src="/static/js/shop.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#obsah">Přeskočit na obsah</a>
+<div class="topbar">
+  <div class="wrap">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 7h12v9H2zM14 10h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Doprava zdarma od <%= czk(freeFrom) %></span>
+    <span class="opt">Odesíláme do 24 hodin</span>
+    <% if (loyaltyCfg.enabled) { %><span class="opt">S účtem trvalá sleva až <%= maxTierPct %>&nbsp;%</span><% } %>
+    <div class="end">
+      <a href="/kontakt">Osobní odběr</a>
+      <% if (shop.phone) { %><span><%= shop.phone %></span><% } %>
+    </div>
+  </div>
+</div>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="wordmark" href="/"><%= shop.name %><small><%= shop.tagline %></small></a>
+    <a class="wordmark" href="/" aria-label="<%= shop.name %>, úvodní stránka">
+      <svg viewBox="0 0 30 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 38V16a12 12 0 0 1 24 0v22" stroke-width="1.7"/><path d="M9.5 38V20a5.5 5.5 0 0 1 11 0v18" stroke-width="1.3"/><path d="M0 38.5h30" stroke-width="1.7"/><path d="M15 9.5v3" stroke-width="1.3"/></svg>
+      <span><span class="name"><%= shop.name %></span><small><%= shop.tagline %></small></span>
+    </a>
     <form class="search" action="/vina" method="get" role="search">
       <label class="visually-hidden" for="q">Hledat víno</label>
-      <input id="q" type="search" name="q" placeholder="Hledat odrůdu, vinařství, oblast…" value="<%= locals.filters ? filters.q : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input id="q" type="search" name="q" placeholder="Hledat odrůdu, vinařství nebo oblast" value="<%= locals.filters ? filters.q : '' %>">
     </form>
     <div class="tools">
       <% if (user) { %>
         <a class="tool" href="<%= user.role === 'admin' ? '/admin' : '/ucet' %>">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
           <span class="label"><%= user.role === 'admin' ? 'Administrace' : (user.first_name || 'Můj účet') %></span>
-          <% if (user.role !== 'admin' && loyaltyCfg.enabled) { %><span class="tierchip" title="Věrnostní body"><%= points(user.points) %></span><% } %>
+          <% if (user.role !== 'admin' && loyaltyCfg.enabled) { %><span class="tierchip label" title="Věrnostní body"><%= points(user.points) %></span><% } %>
         </a>
       <% } else { %>
         <a class="tool" href="/prihlaseni">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
           <span class="label">Přihlásit</span>
         </a>
       <% } %>
-      <a class="tool" href="/kosik" aria-label="Košík, <%= cartCount %> lahví">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h2l2.2 11h11.3L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>
+      <a class="tool" href="/kosik" aria-label="Košík, <%= cartCount %> <%= plural(cartCount, 'lahev', 'lahve', 'lahví') %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
         <span class="label">Košík</span>
         <% if (cartCount) { %><span class="badge"><%= cartCount %></span><% } %>
       </a>
@@ -46,6 +62,7 @@
         <li><a href="/kategorie/<%= c.slug %>"<% if (path === '/kategorie/' + c.slug) { %> aria-current="page"<% } %>><%= c.name %></a></li>
       <% }) %>
       <li><a href="/vina"<% if (path === '/vina') { %> aria-current="page"<% } %>>Všechna vína</a></li>
+      <li><a href="/doprava-a-platba"<% if (path === '/doprava-a-platba') { %> aria-current="page"<% } %>>Doprava a platba</a></li>
       <% if (loyaltyCfg.enabled) { %><li class="nav-loyalty"><a href="/vernostni-program"<% if (path === '/vernostni-program') { %> aria-current="page"<% } %>>Věrnostní program</a></li><% } %>
     </ul>
   </nav>

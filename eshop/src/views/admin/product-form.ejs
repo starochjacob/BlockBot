@@ -54,7 +54,7 @@
       <fieldset class="box">
         <legend>Fotografie</legend>
         <% if (product.id) { %><img src="<%= productImage(product) %>" alt="" style="max-height:220px;margin:0 auto 12px"><% } %>
-        <div class="field"><label for="image">Nahrát fotografii</label><input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp"><div class="hint">JPG, PNG nebo WebP do 5 MB, ideálně lahev na průhledném pozadí. Bez fotografie se použije ilustrace.</div></div>
+        <div class="field<%= errors.image ? ' has-error' : '' %>"><label for="image">Nahrát fotografii</label><input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp"><div class="hint">JPG, PNG nebo WebP do 25 MB. Nejlépe lahev na bílém pozadí na výšku, ideálně 2160 × 3840 px (4K). Obchod si sám vytvoří menší verze pro mobily a rychlé načítání.</div><% if (errors.image) { %><div class="error"><%= errors.image %></div><% } %></div>
         <% if (product.image) { %><label class="check"><input type="checkbox" name="remove_image" value="1"><span>Odstranit fotografii</span></label><% } %>
       </fieldset>
       <button class="btn btn-wine btn-block" type="submit">Uložit produkt</button>

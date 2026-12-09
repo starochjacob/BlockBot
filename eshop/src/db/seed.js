@@ -1,6 +1,8 @@
 // Ukázková data: kategorie, sortiment vín a prosecca, účet administrátora.
 // Spuštění: npm run seed  (data přidá jen tehdy, když v tabulce ještě nejsou)
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const db = require('./index');
 const config = require('../config');
 const { hashPassword } = require('../lib/auth');
@@ -77,6 +79,8 @@ function seed({ quiet = false } = {}) {
     log(`Produkty: ${PRODUCTS.length}`);
   }
 
+  attachSeedImages(log);
+
   if (!db.get("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1")) {
     const password = config.adminPassword || crypto.randomBytes(9).toString('base64url');
     db.run("INSERT INTO users (email, password_hash, role, first_name, last_name) VALUES (?, ?, 'admin', 'Správce', 'obchodu')", [
@@ -90,6 +94,28 @@ function seed({ quiet = false } = {}) {
     log('  Přihlaste se na /prihlaseni a heslo si změňte v Můj účet → Heslo.');
     log('');
   }
+}
+
+// Fotografie ukázkových vín (src/db/seed-images/<kód>.jpg + zmenšené verze WebP).
+// Připojí se jen k produktům, které zatím fotku nemají.
+const SEED_IMAGES = path.join(__dirname, 'seed-images');
+const SIZES = [360, 720, 1440];
+function attachSeedImages(log) {
+  if (!fs.existsSync(SEED_IMAGES)) return;
+  let n = 0;
+  for (const p of db.all('SELECT id, code, slug FROM products WHERE image IS NULL')) {
+    const src = path.join(SEED_IMAGES, `${p.code}.jpg`);
+    if (!fs.existsSync(src)) continue;
+    const base = `${p.slug}-foto`;
+    fs.copyFileSync(src, path.join(config.uploadsDir, `${base}.jpg`));
+    for (const w of SIZES) {
+      const v = path.join(SEED_IMAGES, `${p.code}-${w}.webp`);
+      if (fs.existsSync(v)) fs.copyFileSync(v, path.join(config.uploadsDir, `${base}-${w}.webp`));
+    }
+    db.run("UPDATE products SET image = ?, updated_at = datetime('now') WHERE id = ?", [`${base}.jpg`, p.id]);
+    n++;
+  }
+  if (n) log(`Fotografie produktů: ${n}`);
 }
 
 if (require.main === module) seed();

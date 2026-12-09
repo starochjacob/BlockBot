@@ -1,5 +1,8 @@
 // Pomocné funkce dostupné ve všech šablonách.
 const { formatCzk } = require('./money');
+const fs = require('node:fs');
+const path = require('node:path');
+const images = require('./images');
 
 const ORDER_STATUSES = {
   new: { label: 'Nová', tone: 'info', customer: 'Přijali jsme ji' },
@@ -46,8 +49,47 @@ function points(n) {
   return `${Number(n || 0).toLocaleString('cs-CZ').replace(/\s/g, ' ')} ${plural(n, 'bod', 'body', 'bodů')}`;
 }
 
-function productImage(p) {
-  return p.image ? `/uploads/${p.image}` : `/img/lahev/${p.id}.svg?v=${encodeURIComponent(p.updated_at || '')}`;
+// Obrázek produktu v dané šířce (360/720/1440 px). Bez fotografie se použije kresba lahve.
+function productImage(p, width = 720) {
+  if (!p.image) return `/img/lahev/${p.id}.svg?v=${encodeURIComponent(p.updated_at || '')}`;
+  if (images.hasVariants(p.image)) return `/uploads/${images.stem(p.image)}-${width}.webp`;
+  return `/uploads/${p.image}`;
+}
+
+function productSrcset(p) {
+  if (!p.image || !images.hasVariants(p.image)) return '';
+  return images.SIZES.map((w) => `/uploads/${images.stem(p.image)}-${w}.webp ${w}w`).join(', ');
+}
+
+// Plné rozlišení pro zvětšení na detailu
+function productZoom(p) {
+  return p.image ? `/uploads/${p.image}` : null;
+}
+
+// Atmosférické fotografie v public/img/foto jako <název>-<šířka>.webp. Dostupné šířky se zjistí ze souborů.
+const PHOTO_DIR = path.join(__dirname, '../../public/img/foto');
+const photoWidths = new Map();
+function widthsOf(name) {
+  if (!photoWidths.has(name)) {
+    let files = [];
+    try {
+      files = fs.readdirSync(PHOTO_DIR);
+    } catch {
+      /* složka chybí */
+    }
+    const re = new RegExp(`^${name.replace(/[^a-z0-9-]/gi, '')}-(\\d+)\\.webp$`);
+    const w = files.map((f) => (f.match(re) || [])[1]).filter(Boolean).map(Number).sort((a, b) => a - b);
+    photoWidths.set(name, w.length ? w : [1600]);
+  }
+  return photoWidths.get(name);
+}
+function photoSrcset(name) {
+  return widthsOf(name).map((w) => `/static/img/foto/${name}-${w}.webp ${w}w`).join(', ');
+}
+function photo(name, width = 1600) {
+  const ws = widthsOf(name);
+  const w = ws.find((x) => x >= width) || ws[ws.length - 1];
+  return `/static/img/foto/${name}-${w}.webp`;
 }
 
 function wineMeta(p) {
@@ -60,6 +102,10 @@ module.exports = {
   plural,
   points,
   productImage,
+  productSrcset,
+  productZoom,
+  photo,
+  photoSrcset,
   wineMeta,
   ORDER_STATUSES,
   WINE_TYPES,

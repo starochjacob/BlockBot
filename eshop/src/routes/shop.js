@@ -10,14 +10,12 @@ const router = express.Router();
 
 router.get('/', (req, res) => {
   const featured = db.all('SELECT * FROM products WHERE active = 1 AND featured = 1 ORDER BY stock = 0, category_id, price LIMIT 8');
-  const shelves = res.locals.categories.map((c) => ({
-    category: c,
-    products: db.all('SELECT * FROM products WHERE active = 1 AND category_id = ? ORDER BY stock = 0, featured DESC, price LIMIT 4', [c.id]),
-  }));
-  const heroBottles = ['white', 'rose', 'red', 'sparkling', 'white']
-    .map((type, i) => db.get('SELECT * FROM products WHERE active = 1 AND wine_type = ? ORDER BY featured DESC, id LIMIT 1 OFFSET ?', [type, i === 4 ? 1 : 0]))
-    .filter(Boolean);
-  res.render('shop/home', { title: null, featured, shelves, heroBottles, tiers: loyalty.tiers(), freeFrom: settings.get().shipping.freeFrom });
+  const counts = Object.fromEntries(db.all('SELECT category_id AS id, COUNT(*) AS n FROM products WHERE active = 1 GROUP BY category_id').map((r) => [r.id, r.n]));
+  const sparkling = res.locals.categories.find((c) => c.slug === 'prosecco-a-sumiva');
+  const bubbles = sparkling
+    ? db.all('SELECT * FROM products WHERE active = 1 AND category_id = ? AND featured = 0 ORDER BY stock = 0, price LIMIT 4', [sparkling.id])
+    : [];
+  res.render('shop/home', { title: null, featured, counts, sparkling, bubbles, tiers: loyalty.tiers() });
 });
 
 const SORTS = {

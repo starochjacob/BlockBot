@@ -12,6 +12,7 @@ const settings = require('../lib/settings');
 const loyalty = require('../lib/loyalty');
 const validate = require('../lib/validate');
 const qr = require('../lib/qrplatba');
+const images = require('../lib/images');
 const { parseCzk } = require('../lib/money');
 const { ORDER_STATUSES } = require('../lib/view-helpers');
 const orders = require('../services/orders');
@@ -166,7 +167,7 @@ const upload = multer({
     destination: config.uploadsDir,
     filename: (req, file, cb) => cb(null, `${crypto.randomBytes(8).toString('hex')}${path.extname(file.originalname).toLowerCase()}`),
   }),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 25 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)),
 });
 
@@ -221,7 +222,7 @@ function renderProductForm(res, product, errors = {}, status = 200) {
 
 router.get('/produkty/novy', (req, res) => renderProductForm(res, { active: 1, vat_rate: 21, volume_ml: 750, wine_type: 'white', stock: 0 }));
 
-function saveProduct(req, res, existing) {
+async function saveProduct(req, res, existing) {
   const { data, errors } = productFromForm(req.body);
   const conflict = db.get('SELECT id, code, slug FROM products WHERE (code = ? OR slug = ?) AND id != ?', [data.code, data.slug, existing?.id || 0]);
   if (conflict?.code === data.code) errors.code = 'Tento kód už má jiný produkt.';
@@ -229,10 +230,21 @@ function saveProduct(req, res, existing) {
   if (req.file && Object.keys(errors).length) fs.rmSync(req.file.path, { force: true });
   if (Object.keys(errors).length) return renderProductForm(res, { ...existing, ...req.body, id: existing?.id }, errors, 422);
 
-  if (req.file) data.image = req.file.filename;
-  else if (req.body.remove_image === '1') data.image = null;
+  if (req.file) {
+    // originál zmenšíme na 4K JPEG a vytvoříme webové velikosti; nahraný soubor pak smažeme
+    try {
+      data.image = await images.storeProductImage(req.file.path, `${data.slug}-${crypto.randomBytes(3).toString('hex')}`);
+    } catch (err) {
+      fs.rmSync(req.file.path, { force: true });
+      return renderProductForm(res, { ...existing, ...req.body, id: existing?.id }, { image: 'Soubor se nepodařilo načíst jako obrázek. Nahrajte JPG, PNG nebo WebP.' }, 422);
+    }
+    fs.rmSync(req.file.path, { force: true });
+  } else if (req.body.remove_image === '1') data.image = null;
   else data.image = existing?.image || null;
-  if (existing?.image && data.image !== existing.image) fs.rmSync(path.join(config.uploadsDir, existing.image), { force: true });
+  if (existing?.image && data.image !== existing.image) {
+    images.removeProductImage(existing.image);
+    images.forget(existing.image);
+  }
 
   const cols = Object.keys(data);
   let id = existing?.id;

@@ -13,7 +13,7 @@
       <ul class="lines">
         <% calc.items.forEach(function (i) { %>
           <li class="line">
-            <img src="<%= productImage(i.product) %>" alt="">
+            <img src="<%= productImage(i.product, 360) %>" alt="" width="62" height="110">
             <div>
               <div class="name"><a href="/vino/<%= i.product.slug %>"><%= i.name %></a></div>
               <div class="muted small"><%= i.product.producer %></div>

@@ -292,3 +292,25 @@ test('odpověď mServeru s chybou se rozpozná', () => {
   assert.equal(parsed.items[0].state, 'error');
   assert.equal(client.describeError(parsed.items[0]), 'Chybné IČO.');
 });
+
+test('fotka produktu: originál JPEG a zmenšené verze WebP pro srcset', async () => {
+  const sharp = require('sharp');
+  const images = require('../src/lib/images');
+  const helpers = require('../src/lib/view-helpers');
+  const src = path.join(dataDir, 'nahrana.png');
+  await sharp({ create: { width: 3000, height: 5000, channels: 4, background: { r: 120, g: 20, b: 40, alpha: 0.5 } } }).png().toFile(src);
+  const file = await images.storeProductImage(src, 'Test Lahev 1');
+  assert.equal(file, 'test-lahev-1.jpg');
+  const meta = await sharp(path.join(dataDir, 'uploads', file)).metadata();
+  assert.ok(meta.width <= 2160 && meta.height <= 3840, 'originál se vejde do 4K na výšku');
+  assert.equal(meta.hasAlpha, false, 'průhlednost se vyplní bílou');
+  for (const w of images.SIZES) {
+    const m = await sharp(path.join(dataDir, 'uploads', `test-lahev-1-${w}.webp`)).metadata();
+    assert.equal(m.width, w);
+  }
+  const p = { id: 1, image: file };
+  assert.equal(helpers.productImage(p, 360), '/uploads/test-lahev-1-360.webp');
+  assert.match(helpers.productSrcset(p), /-1440\.webp 1440w$/);
+  images.removeProductImage(file);
+  assert.equal(fs.existsSync(path.join(dataDir, 'uploads', file)), false);
+});

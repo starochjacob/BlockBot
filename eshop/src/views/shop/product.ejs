@@ -1,13 +1,19 @@
 <%- include('../partials/head') %>
 <div class="wrap">
   <div class="product">
-    <div class="product__stage">
-      <img src="<%= productImage(product) %>" alt="<%= product.name %>"<% if (product.image) { %> class="photo"<% } %>>
+    <div class="product__media">
+      <% if (product.old_price && product.stock > 0) { %><span class="badge-sale">−<%= Math.round((1 - product.price / product.old_price) * 100) %>&nbsp;%</span><% } %>
+      <% const zoom = productZoom(product); const ss = productSrcset(product); %>
+      <button type="button"<% if (zoom) { %> data-zoom="<%= zoom %>"<% } else { %> disabled<% } %> aria-label="Zvětšit fotografii">
+        <img src="<%= productImage(product, 720) %>"<% if (ss) { %> srcset="<%= ss %>" sizes="(max-width: 760px) 60vw, 420px"<% } %> alt="<%= product.name %>" fetchpriority="high" width="450" height="800">
+        <% if (zoom) { %><span class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg>Zvětšit</span><% } %>
+      </button>
     </div>
     <div>
       <div class="crumbs"><a href="/">Úvod</a> / <a href="/kategorie/<%= product.category_slug %>"><%= product.category_name %></a></div>
+      <p class="producer"><%= product.producer %></p>
       <h1><%= product.name %></h1>
-      <p class="origin"><%= [product.producer, product.region, product.country].filter(Boolean).join(', ') %></p>
+      <p class="origin"><%= [product.region, product.country].filter(Boolean).join(', ') %><% if (product.volume_ml) { %>, <%= (product.volume_ml / 1000).toLocaleString('cs-CZ') %>&nbsp;l<% } %></p>
       <% if (product.short_description) { %><p class="lead"><%= product.short_description %></p><% } %>
 
       <div class="buybox">
@@ -63,7 +69,7 @@
   <% if (related.length) { %>
   <section class="section" aria-labelledby="dalsi">
     <div class="section-head"><h2 id="dalsi">Další <%= product.category_name.toLowerCase() %></h2></div>
-    <div class="shelf">
+    <div class="grid">
       <% related.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
     </div>
   </section>

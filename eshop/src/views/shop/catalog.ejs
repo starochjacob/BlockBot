@@ -1,11 +1,24 @@
 <%- include('../partials/head') %>
-<div class="wrap">
-  <div class="page-head">
-    <div class="crumbs"><a href="/">Úvod</a> / <% if (category) { %><a href="/vina">Vína</a> / <%= category.name %><% } else { %>Vína<% } %></div>
+<% if (category) { %>
+<section class="cat-hero">
+  <img src="<%= photo(category.slug, 1600) %>" srcset="<%= photoSrcset(category.slug) %>" sizes="(max-width: 760px) 100vw, 50vw" alt="">
+  <div class="wrap">
+    <div class="crumbs"><a href="/">Úvod</a> / <a href="/vina">Vína</a> / <%= category.name %></div>
     <h1><%= title %></h1>
-    <% if (category) { %><p><%= category.description %></p><% } %>
+    <p><%= category.description %></p>
   </div>
+</section>
+<% } %>
+<div class="wrap">
+  <% if (!category) { %>
+  <div class="page-head">
+    <div class="crumbs"><a href="/">Úvod</a> / Vína</div>
+    <h1><%= title %></h1>
+  </div>
+  <% } %>
   <div class="catalog">
+    <details class="filterbox" data-desktop-open>
+    <summary>Filtrovat vína</summary>
     <form class="filters" method="get" data-autosubmit>
       <% if (filters.q) { %><input type="hidden" name="q" value="<%= filters.q %>"><% } %>
       <% if (facets.sweetness.length) { %>
@@ -38,6 +51,7 @@
       <input type="hidden" name="razeni" value="<%= filters.sort %>">
       <button class="btn btn-ghost btn-small js-hide" type="submit">Použít filtr</button>
     </form>
+    </details>
     <div>
       <div class="toolbar">
         <span class="muted"><%= products.length %> <%= plural(products.length, 'víno', 'vína', 'vín') %></span>
@@ -57,7 +71,7 @@
         </form>
       </div>
       <% if (products.length) { %>
-        <div class="shelf cols-3">
+        <div class="grid cols-3">
           <% products.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
         </div>
       <% } else { %>

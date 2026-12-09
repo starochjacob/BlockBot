@@ -36,8 +36,8 @@ function createApp() {
 
   const staticOpts = { maxAge: config.isProduction ? '7d' : 0 };
   app.use('/static', express.static(path.join(config.root, 'public'), staticOpts));
-  app.use('/fonts/alegreya', express.static(path.join(config.root, 'node_modules/@fontsource/alegreya/files'), { maxAge: '30d' }));
-  app.use('/fonts/alegreya-sans', express.static(path.join(config.root, 'node_modules/@fontsource/alegreya-sans/files'), { maxAge: '30d' }));
+  app.use('/fonts/libre-caslon-text', express.static(path.join(config.root, 'node_modules/@fontsource/libre-caslon-text/files'), { maxAge: '30d' }));
+  app.use('/fonts/libre-franklin', express.static(path.join(config.root, 'node_modules/@fontsource/libre-franklin/files'), { maxAge: '30d' }));
   app.use('/uploads', express.static(config.uploadsDir, staticOpts));
 
   app.use(express.urlencoded({ extended: false, limit: '200kb' }));
@@ -49,6 +49,8 @@ function createApp() {
     Object.assign(res.locals, helpers);
     res.locals.shop = s.shop;
     res.locals.loyaltyCfg = s.loyalty;
+    res.locals.freeFrom = s.shipping.freeFrom;
+    res.locals.maxTierPct = Math.max(0, ...loyalty.tiers().map((t) => t.discountPct));
     res.locals.user = req.user || null;
     res.locals.tier = req.user ? loyalty.tierFor(req.user) : null;
     res.locals.csrfToken = req.session.csrf;

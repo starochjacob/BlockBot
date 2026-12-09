@@ -109,10 +109,22 @@ Kontrolní seznam je i na úvodní stránce administrace.
    - nechte je zkontrolovat a doplnit (reklamace, odstoupení od smlouvy, správce osobních údajů);
    - pro prodej alkoholu ověřte i povinnosti podle zákona o spotřebních daních a o ochraně zdraví před škodlivými účinky návykových látek.
 4. **Produkty**:
-   - smažte nebo upravte ukázková vína a nahrajte fotky. Bez fotky se zobrazí ilustrace lahve;
+   - smažte nebo upravte ukázková vína a nahrajte vlastní fotky (viz [Fotografie](#fotografie));
    - **kód zásoby musí být stejný jako kód skladové karty v POHODĚ**.
 5. **POHODA**: nejdřív vyzkoušejte na kopii účetní jednotky (viz návod).
 6. Změňte heslo administrátora (Můj účet → Heslo).
+
+## Fotografie
+
+Ukázková vína mají fotky vyrenderované ve 3D: lahve i etikety jsou vymyšlené. Před spuštěním je nahraďte fotkami skutečných vín.
+
+- **Fotka produktu**: lahev na bílém pozadí, na výšku, ideálně 2160 × 3840 px (4K) nebo větší. Nahrajte ji v administraci u produktu. E-shop si ji sám uloží jako originál JPEG pro zvětšení na detailu a vytvoří zmenšené verze WebP (360, 720 a 1440 px). Telefon pak stahuje malý soubor a detail vína zůstává ostrý.
+- **Atmosférické fotky** (úvodní stránka, kategorie, věrnostní program) jsou ve složce `public/img/foto` jako `<název>-<šířka>.webp`:
+  - `uvod` (na šířku 16 : 9) a `uvod-mobil` (na výšku 9 : 16);
+  - `bila-vina`, `cervena-vina`, `ruzova-vina`, `prosecco-a-sumiva` (3 : 2, název podle adresy kategorie);
+  - `vernost` (3 : 2).
+
+  Zmenšené verze vyrobí příkaz `npm run foto -- <soubor> <název>`, například `npm run foto -- ~/Fotky/sklep.jpg uvod`. Šířky lze zadat i vlastní (`npm run foto -- sklep.jpg uvod 800,1600,2400,3840`), e-shop je zjistí ze souborů po restartu.
 
 ## Nasazení na server
 

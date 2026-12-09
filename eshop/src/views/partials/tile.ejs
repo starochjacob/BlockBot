@@ -1,12 +1,13 @@
-<article class="tile">
-  <div class="tile__stage">
-    <% if (p.stock <= 0) { %><span class="stamp out">Vyprodáno</span><% } else if (p.old_price) { %><span class="stamp">Akce</span><% } %>
-    <img src="<%= productImage(p) %>" alt="" loading="lazy" width="96" height="254">
+<article class="card">
+  <% if (p.stock <= 0) { %><span class="badge-out">Vyprodáno</span><% } else if (p.old_price) { %><span class="badge-sale">−<%= Math.round((1 - p.price / p.old_price) * 100) %>&nbsp;%</span><% } %>
+  <div class="card__img">
+    <img src="<%= productImage(p, 360) %>"<% const ss = productSrcset(p); if (ss) { %> srcset="<%= ss %>" sizes="(max-width: 760px) 32vw, 220px"<% } %> alt="<%= p.name %>" loading="lazy" decoding="async" width="225" height="400">
   </div>
-  <div class="tile__body">
-    <h3 class="tile__name"><a href="/vino/<%= p.slug %>"><%= p.name %></a></h3>
-    <p class="tile__meta"><%= [p.producer, p.region, p.sweetness].filter(Boolean).join(', ') %></p>
-    <div class="tile__buy">
+  <div class="card__body">
+    <p class="card__producer"><%= p.producer %></p>
+    <h3 class="card__name"><a href="/vino/<%= p.slug %>"><%= p.name %></a></h3>
+    <p class="card__meta"><%= [p.sweetness, p.region].filter(Boolean).join(', ') %></p>
+    <div class="card__buy">
       <span class="price"><%= czk(p.price) %><% if (p.old_price) { %><s><%= czk(p.old_price) %></s><% } %></span>
       <% if (p.stock > 0) { %>
         <form method="post" action="/kosik/pridat">
