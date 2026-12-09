@@ -1,0 +1,13 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Objednávky</h1><span class="muted"><%= total %> celkem</span></div>
+<div class="filterbar">
+  <a class="pill" href="/admin/objednavky" aria-current="<%= !status && query.pohoda !== 'chyba' %>">Všechny</a>
+  <% Object.keys(ORDER_STATUSES).forEach(function (k) { %><a class="pill" href="/admin/objednavky?stav=<%= k %>" aria-current="<%= status === k %>"><%= ORDER_STATUSES[k].label %></a><% }) %>
+  <a class="pill" href="/admin/objednavky?pohoda=chyba" aria-current="<%= query.pohoda === 'chyba' %>">Chyba v POHODĚ</a>
+  <form method="get" style="margin-left:auto"><% if (status) { %><input type="hidden" name="stav" value="<%= status %>"><% } %><input type="search" name="q" value="<%= q %>" placeholder="Číslo, e-mail, jméno, faktura"></form>
+</div>
+<% if (orders.length) { %><div class="panel" style="padding:0"><%- include('_orders-table', { list: orders }) %></div><% } else { %><p class="muted">Žádné objednávky neodpovídají filtru.</p><% } %>
+<% if (pages > 1) { %>
+  <div class="pager"><% for (var i = 1; i <= pages; i++) { %><a class="pill" aria-current="<%= i === page %>" href="?<%= new URLSearchParams(Object.assign({}, query, { strana: i })).toString() %>"><%= i %></a><% } %></div>
+<% } %>
+<%- include('_bottom') %>

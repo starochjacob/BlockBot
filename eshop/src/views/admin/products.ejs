@@ -1,0 +1,22 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Produkty</h1><a class="btn btn-wine btn-small" href="/admin/produkty/novy">Přidat produkt</a></div>
+<div class="filterbar"><form method="get"><input type="search" name="q" value="<%= q %>" placeholder="Název, kód, vinařství"></form></div>
+<div class="panel" style="padding:0">
+<table class="table">
+  <thead><tr><th></th><th>Název</th><th>Kód (POHODA)</th><th>Kategorie</th><th class="r">Cena</th><th class="r">Skladem</th><th>Stav</th></tr></thead>
+  <tbody>
+    <% products.forEach(function (p) { %>
+      <tr class="<%= p.active ? '' : 'inactive' %>">
+        <td><img class="thumb" src="<%= productImage(p) %>" alt=""></td>
+        <td><a href="/admin/produkty/<%= p.id %>"><b><%= p.name %></b></a><div class="muted small"><%= p.producer %></div></td>
+        <td class="small"><%= p.code %></td>
+        <td class="small"><%= p.category_name %></td>
+        <td class="r num"><%= czk(p.price) %></td>
+        <td class="r"><span class="status <%= p.stock > 6 ? 'ok' : p.stock > 0 ? 'warn' : 'err' %>"><%= p.stock %> ks</span></td>
+        <td class="small"><%= p.active ? 'v prodeji' : 'skrytý' %><%= p.featured ? ', doporučený' : '' %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('_bottom') %>

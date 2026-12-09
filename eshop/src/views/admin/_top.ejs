@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> | Administrace <%= shop.name %></title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/css/fonts.css">
+<link rel="stylesheet" href="/static/css/shop.css">
+<link rel="stylesheet" href="/static/css/admin.css">
+<script src="/static/js/shop.js" defer></script>
+</head>
+<body class="admin">
+<aside class="admin-side">
+  <a class="wordmark" href="/admin"><%= shop.name %></a>
+  <nav aria-label="Administrace">
+    <ul>
+      <% [
+        ['/admin', 'Přehled', 0],
+        ['/admin/objednavky', 'Objednávky', newOrders],
+        ['/admin/produkty', 'Produkty', 0],
+        ['/admin/zakaznici', 'Zákazníci', 0],
+        ['/admin/vernost', 'Věrnostní program', 0],
+        ['/admin/pohoda', 'POHODA', pohodaErrors],
+        ['/admin/nastaveni', 'Nastavení obchodu', 0]
+      ].forEach(function (l) { var active = l[0] === '/admin' ? currentUrl.split('?')[0] === '/admin' || currentUrl.split('?')[0] === '/admin/' : currentUrl.indexOf(l[0]) === 0; %>
+        <li><a href="<%= l[0] %>"<% if (active) { %> aria-current="page"<% } %>><span><%= l[1] %></span><% if (l[2]) { %><span class="count<%= l[0] === '/admin/pohoda' ? ' err' : '' %>" title="<%= l[0] === '/admin/pohoda' ? 'Chyby synchronizace' : 'Nové objednávky' %>"><%= l[2] %></span><% } %></a></li>
+      <% }) %>
+    </ul>
+  </nav>
+  <div class="foot">
+    <a href="/" target="_blank">Zobrazit obchod</a><br>
+    <span class="small"><%= user.email %></span>
+    <form method="post" action="/odhlaseni"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkbtn small" type="submit">Odhlásit</button></form>
+  </div>
+</aside>
+<main class="admin-main" id="obsah">
+<% if (flash.length) { %><% flash.forEach(function (f) { %><div class="flash <%= f.type %>" role="status"><%= f.message %></div><% }) %><% } %>

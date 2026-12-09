@@ -1,0 +1,5 @@
+<div class="field<%= errors[name] ? ' has-error' : '' %>">
+  <label for="f-<%= name %>"><%= label %><% if (locals.optional) { %> <span class="muted">(nepovinné)</span><% } %></label>
+  <input id="f-<%= name %>" type="<%= locals.type || 'text' %>" name="<%= name %>" value="<%= values[name] || '' %>"<% if (locals.autocomplete) { %> autocomplete="<%= autocomplete %>"<% } %><% if (!locals.optional) { %> required<% } %><% if (errors[name]) { %> aria-invalid="true" aria-describedby="e-<%= name %>"<% } %><% if (locals.inputmode) { %> inputmode="<%= inputmode %>"<% } %>>
+  <% if (errors[name]) { %><div class="error" id="e-<%= name %>"><%= errors[name] %></div><% } else if (locals.hint) { %><div class="hint"><%= hint %></div><% } %>
+</div>

@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<div class="wrap prose">
+  <h1>Ochrana osobních údajů</h1>
+  <p class="flash warn">Vzorové znění. Před spuštěním ho nechte zkontrolovat a doplnit podle skutečného zpracování.</p>
+  <h2>Správce</h2>
+  <p><%= shop.companyName %><% if (shop.ico) { %>, IČO <%= shop.ico %><% } %>, <%= shop.street %>, <%= shop.zip %> <%= shop.city %>, <%= shop.email %>.</p>
+  <h2>Jaké údaje zpracováváme a proč</h2>
+  <ul>
+    <li>Jméno, adresa, e-mail a telefon – vyřízení objednávky a doručení (plnění smlouvy).</li>
+    <li>Fakturační údaje a objednávky – vedení účetnictví v účetním programu (zákonná povinnost).</li>
+    <li>Historie nákupů a body – věrnostní program, pokud máte účet.</li>
+    <li>E-mail pro novinky – jen s vaším souhlasem, který můžete kdykoli odvolat.</li>
+  </ul>
+  <h2>Komu údaje předáváme</h2>
+  <p>Dopravcům (Zásilkovna, PPL) v rozsahu nutném pro doručení a účetní firmě. Doplňte další zpracovatele.</p>
+  <h2>Cookies</h2>
+  <p>Používáme jen nezbytné cookies: přihlášení a košík (session) a potvrzení věku. Nepoužíváme reklamní ani analytické cookies. Písma načítáme z vlastního serveru.</p>
+  <h2>Vaše práva</h2>
+  <p>Máte právo na přístup k údajům, opravu, výmaz, omezení zpracování, přenositelnost a podání stížnosti u ÚOOÚ.</p>
+</div>
+<%- include('../partials/foot') %>

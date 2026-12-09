@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="auth">
+    <h1>Nové heslo</h1>
+    <% if (!valid) { %>
+      <p>Odkaz vypršel nebo už byl použit. <a href="/zapomenute-heslo">Nechte si poslat nový.</a></p>
+    <% } else { %>
+      <% if (error) { %><div class="flash err" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/obnova-hesla/<%= token %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="password">Nové heslo</label><input id="password" type="password" name="password" autocomplete="new-password" required minlength="8"><div class="hint">Alespoň 8 znaků.</div></div>
+        <div class="field"><label for="password2">Heslo znovu</label><input id="password2" type="password" name="password2" autocomplete="new-password" required></div>
+        <button class="btn btn-glass btn-block" type="submit">Nastavit heslo</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

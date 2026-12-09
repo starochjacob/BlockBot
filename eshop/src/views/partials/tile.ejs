@@ -1,0 +1,21 @@
+<article class="tile">
+  <div class="tile__stage">
+    <% if (p.stock <= 0) { %><span class="stamp out">Vyprodáno</span><% } else if (p.old_price) { %><span class="stamp">Akce</span><% } %>
+    <img src="<%= productImage(p) %>" alt="" loading="lazy" width="96" height="254">
+  </div>
+  <div class="tile__body">
+    <h3 class="tile__name"><a href="/vino/<%= p.slug %>"><%= p.name %></a></h3>
+    <p class="tile__meta"><%= [p.producer, p.region, p.sweetness].filter(Boolean).join(', ') %></p>
+    <div class="tile__buy">
+      <span class="price"><%= czk(p.price) %><% if (p.old_price) { %><s><%= czk(p.old_price) %></s><% } %></span>
+      <% if (p.stock > 0) { %>
+        <form method="post" action="/kosik/pridat">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="product_id" value="<%= p.id %>">
+          <input type="hidden" name="back" value="<%= currentUrl %>">
+          <button class="btn btn-wine btn-small" type="submit" aria-label="Přidat do košíku: <%= p.name %>">Do košíku</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</article>

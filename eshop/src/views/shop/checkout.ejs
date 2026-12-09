@@ -1,0 +1,146 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="/kosik">Košík</a> / Pokladna</div>
+    <h1>Pokladna</h1>
+    <% if (Object.keys(errors).length) { %><div class="flash err" role="alert">Některé údaje chybí nebo nesedí. Opravte prosím pole označená červeně.</div><% } %>
+  </div>
+  <form class="checkout" method="post" action="/pokladna" id="checkout" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div>
+      <section class="step">
+        <h2><span class="n">1</span>Kontakt</h2>
+        <% if (!user) { %><p class="small muted">Máte účet? <a href="/prihlaseni?zpet=pokladna">Přihlaste se</a> – doplníme údaje a uplatníte body.</p><% } %>
+        <div class="grid-2">
+          <%- include('../partials/field', { name: 'first_name', label: 'Jméno', autocomplete: 'given-name' }) %>
+          <%- include('../partials/field', { name: 'last_name', label: 'Příjmení', autocomplete: 'family-name' }) %>
+          <%- include('../partials/field', { name: 'email', label: 'E-mail', type: 'email', autocomplete: 'email', hint: 'Pošleme na něj potvrzení a fakturu.' }) %>
+          <%- include('../partials/field', { name: 'phone', label: 'Telefon', type: 'tel', autocomplete: 'tel', hint: 'Pro dopravce, např. 777 123 456.' }) %>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">2</span>Fakturační adresa</h2>
+        <%- include('../partials/field', { name: 'street', label: 'Ulice a číslo popisné', autocomplete: 'street-address' }) %>
+        <div class="grid-3">
+          <%- include('../partials/field', { name: 'city', label: 'Město', autocomplete: 'address-level2' }) %>
+          <%- include('../partials/field', { name: 'zip', label: 'PSČ', autocomplete: 'postal-code', inputmode: 'numeric' }) %>
+          <div class="field">
+            <label for="f-country">Země</label>
+            <select id="f-country" name="country">
+              <option value="CZ"<% if (values.country !== 'SK') { %> selected<% } %>>Česko</option>
+              <option value="SK"<% if (values.country === 'SK') { %> selected<% } %>>Slovensko</option>
+            </select>
+          </div>
+        </div>
+        <details<% if (values.company || values.ico || errors.ico || errors.dic) { %> open<% } %>>
+          <summary class="label" style="cursor:pointer">Nakupuji na firmu</summary>
+          <div class="grid-3" style="margin-top:12px">
+            <%- include('../partials/field', { name: 'company', label: 'Název firmy', optional: true, autocomplete: 'organization' }) %>
+            <%- include('../partials/field', { name: 'ico', label: 'IČO', optional: true, inputmode: 'numeric' }) %>
+            <%- include('../partials/field', { name: 'dic', label: 'DIČ', optional: true }) %>
+          </div>
+        </details>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">3</span>Doprava</h2>
+        <div class="options" role="radiogroup" aria-label="Způsob dopravy">
+          <% shippingMethods.forEach(function (m) { var free = m.freeEligible && calc.goodsAfterTier >= calc.freeShippingFrom; %>
+            <label class="option">
+              <input type="radio" name="shipping" value="<%= m.code %>"<% if (values.shipping === m.code) { %> checked<% } %> data-needs-pickup="<%= m.needsPickupPoint ? 1 : 0 %>" data-needs-address="<%= m.needsAddress ? 1 : 0 %>">
+              <span><b><%= m.label %></b><small><%= m.description %></small></span>
+              <span class="fee"><%= (free || !m.price) ? 'zdarma' : czk(m.price) %></span>
+            </label>
+          <% }) %>
+        </div>
+        <% if (errors.shipping) { %><div class="error"><%= errors.shipping %></div><% } %>
+        <div class="reveal" data-show-for="pickup">
+          <%- include('../partials/field', { name: 'pickup_point', label: 'Výdejní místo Zásilkovny', optional: false, hint: 'Napište adresu nebo název výdejního místa, např. „Brno, Kobližná 4“.' }) %>
+        </div>
+        <div class="reveal" data-show-for="address">
+          <label class="check"><input type="checkbox" name="ship_differs" value="1"<% if (values.ship_differs === '1') { %> checked<% } %> data-toggle="ship-address"><span>Doručit na jinou adresu</span></label>
+          <div id="ship-address"<% if (values.ship_differs !== '1') { %> hidden<% } %>>
+            <div class="grid-2">
+              <%- include('../partials/field', { name: 'ship_name', label: 'Jméno a příjmení příjemce', optional: true }) %>
+              <%- include('../partials/field', { name: 'ship_company', label: 'Firma', optional: true }) %>
+            </div>
+            <%- include('../partials/field', { name: 'ship_street', label: 'Ulice a číslo popisné', optional: true }) %>
+            <div class="grid-3">
+              <%- include('../partials/field', { name: 'ship_city', label: 'Město', optional: true }) %>
+              <%- include('../partials/field', { name: 'ship_zip', label: 'PSČ', optional: true }) %>
+              <div class="field"><label for="f-ship_country">Země</label><select id="f-ship_country" name="ship_country"><option value="CZ">Česko</option><option value="SK"<% if (values.ship_country === 'SK') { %> selected<% } %>>Slovensko</option></select></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">4</span>Platba</h2>
+        <div class="options" role="radiogroup" aria-label="Způsob platby">
+          <% paymentMethods.forEach(function (m) { var allowed = !m.allowedShipping || !m.allowedShipping.length || m.allowedShipping.includes(values.shipping); %>
+            <label class="option<%= allowed ? '' : ' disabled' %>" data-allowed-shipping="<%= (m.allowedShipping || []).join(',') %>">
+              <input type="radio" name="payment" value="<%= m.code %>"<% if (values.payment === m.code && allowed) { %> checked<% } %><% if (!allowed) { %> disabled<% } %>>
+              <span><b><%= m.label %></b><small><%= m.description %></small></span>
+              <span class="fee"><%= m.price ? czk(m.price) : 'zdarma' %></span>
+            </label>
+          <% }) %>
+        </div>
+        <% if (errors.payment) { %><div class="error"><%= errors.payment %></div><% } %>
+      </section>
+
+      <% if (user && loyaltyCfg.enabled) { %>
+      <section class="step">
+        <h2><span class="n">5</span>Věrnostní body</h2>
+        <div class="points-box">
+          <% if (calc.maxPoints > 0) { %>
+            <p>Máte <b><%= points(user.points) %></b>. V této objednávce můžete uplatnit až <b><%= calc.maxPoints %></b> (sleva <%= czk(calc.maxPoints * loyaltyCfg.pointValue) %>).</p>
+            <div class="row">
+              <div class="field" style="margin:0">
+                <label for="f-points">Kolik bodů uplatnit</label>
+                <input id="f-points" type="number" name="points" min="0" max="<%= calc.maxPoints %>" step="1" value="<%= values.points || '' %>" inputmode="numeric">
+              </div>
+              <button class="btn btn-ghost" type="button" data-fill-points="<%= calc.maxPoints %>">Uplatnit všechny</button>
+            </div>
+          <% } else { %>
+            <p style="margin:0">Máte <b><%= points(user.points) %></b>. Uplatnit je můžete od <%= points(loyaltyCfg.minRedeem) %>, sleva pokryje nejvýše <%= loyaltyCfg.maxRedeemPct %>&nbsp;% ceny zboží.</p>
+          <% } %>
+        </div>
+        <% if (tier && tier.discountPct) { %><p class="small" style="margin-top:12px">Vaše věrnostní sleva <b><%= tier.discountPct %>&nbsp;%</b> (<%= tier.name %>) je už v cenách započtená.</p><% } %>
+      </section>
+      <% } %>
+
+      <section class="step">
+        <h2><span class="n"><%= user && loyaltyCfg.enabled ? 6 : 5 %></span>Dokončení</h2>
+        <div class="field">
+          <label for="f-note">Poznámka k objednávce <span class="muted">(nepovinné)</span></label>
+          <textarea id="f-note" name="note" maxlength="500"><%= values.note || '' %></textarea>
+        </div>
+        <% if (!user) { %>
+          <label class="check"><input type="checkbox" name="create_account" value="1"<% if (values.create_account === '1') { %> checked<% } %> data-toggle="account-pass"><span>Založit účet a začít sbírat body<% if (loyaltyCfg.enabled) { %> (<%= points(loyaltyCfg.signupBonus) %> na uvítanou + <%= points(calc.pointsIfRegistered) %> za tento nákup)<% } %></span></label>
+          <div id="account-pass"<% if (values.create_account !== '1') { %> hidden<% } %>>
+            <%- include('../partials/field', { name: 'password', label: 'Heslo k účtu', type: 'password', optional: true, autocomplete: 'new-password', hint: 'Alespoň 8 znaků.' }) %>
+            <label class="check"><input type="checkbox" name="newsletter" value="1"><span>Chci dostávat novinky a nabídky e-mailem</span></label>
+          </div>
+        <% } %>
+        <label class="check<%= errors.adult ? ' has-error' : '' %>"><input type="checkbox" name="adult" value="1"<% if (values.adult === '1') { %> checked<% } %> required><span>Potvrzuji, že je mi více než 18 let.</span></label>
+        <% if (errors.adult) { %><div class="error"><%= errors.adult %></div><% } %>
+        <label class="check<%= errors.terms ? ' has-error' : '' %>"><input type="checkbox" name="terms" value="1"<% if (values.terms === '1') { %> checked<% } %> required><span>Souhlasím s <a href="/obchodni-podminky" target="_blank">obchodními podmínkami</a> a beru na vědomí <a href="/ochrana-osobnich-udaju" target="_blank">zpracování osobních údajů</a>.</span></label>
+        <% if (errors.terms) { %><div class="error"><%= errors.terms %></div><% } %>
+      </section>
+    </div>
+
+    <aside class="summary" aria-labelledby="souhrn">
+      <h2 id="souhrn">Vaše objednávka</h2>
+      <ul class="small" style="list-style:none;padding:0;margin:0 0 12px">
+        <% calc.items.forEach(function (i) { %><li style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span><%= i.quantity %>× <%= i.name %></span><span class="num nowrap"><%= czk(i.lineTotal) %></span></li><% }) %>
+      </ul>
+      <div id="summary" data-endpoint="/pokladna/souhrn" aria-live="polite">
+        <%- include('../partials/summary', { calc: calc }) %>
+      </div>
+      <button class="btn btn-wine btn-block" type="submit" style="margin-top:16px">Objednat s povinností platby</button>
+      <p class="small muted" style="margin-top:10px">Odesláním objednávky uzavíráte kupní smlouvu. Potvrzení přijde na váš e-mail.</p>
+    </aside>
+  </form>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,38 @@
+/* Tisková podoba faktury (A4). */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ece6; color: #1d2420; font: 14px/1.45 'Alegreya Sans', 'Segoe UI', sans-serif; }
+.toolbar { max-width: 210mm; margin: 16px auto; display: flex; justify-content: space-between; align-items: center; }
+.toolbar a { color: #7a1f2b; }
+.toolbar button { font: inherit; background: #1f3a2e; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+.doc { max-width: 210mm; min-height: 297mm; margin: 0 auto 32px; background: #fff; padding: 18mm 16mm; display: flex; flex-direction: column; }
+header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1f3a2e; padding-bottom: 12px; margin-bottom: 20px; }
+.brand { font-family: 'Alegreya', Georgia, serif; font-style: italic; font-size: 26px; color: #1f3a2e; }
+.title { text-align: right; }
+h1 { font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 22px; margin: 0; }
+.no { font-size: 18px; font-weight: 700; }
+h2 { font-size: 12px; color: #5a6860; margin: 0 0 6px; font-weight: 700; }
+.parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.parties p { margin: 0 0 8px; }
+.meta { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; background: #f1f3ee; padding: 12px 14px; margin: 12px 0 20px; }
+.meta dl, .sum { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
+dt { color: #5a6860; }
+dd { margin: 0; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 6px; border-bottom: 1px solid #d5dbd1; text-align: left; vertical-align: top; }
+th { font-size: 12px; color: #5a6860; }
+.r { text-align: right; white-space: nowrap; }
+.small { font-size: 11px; color: #5a6860; }
+.totals { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; margin-top: 18px; align-items: start; }
+.vat th, .vat td { font-size: 12px; }
+.sum { justify-content: end; column-gap: 0; }
+.sum dt { padding-right: 18px; }
+.sum dd { text-align: right; }
+.sum .grand { font-size: 18px; white-space: nowrap; font-weight: 700; color: #1d2a24; border-top: 2px solid #1f3a2e; padding-top: 6px; margin-top: 4px; }
+.paid { color: #2c6e45; }
+footer { margin-top: auto; padding-top: 24px; font-size: 11px; color: #5a6860; text-align: center; }
+@media print {
+  body { background: #fff; }
+  .noprint { display: none; }
+  .doc { margin: 0; padding: 0; min-height: auto; max-width: none; }
+  @page { size: A4; margin: 15mm; }
+}

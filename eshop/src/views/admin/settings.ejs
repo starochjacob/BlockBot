@@ -1,0 +1,80 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Nastavení obchodu</h1></div>
+<form method="post" action="/admin/nastaveni">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <fieldset class="box">
+    <legend>Obchod a fakturační údaje</legend>
+    <div class="form-grid">
+      <div class="field span-2"><label for="name">Název obchodu</label><input id="name" name="name" value="<%= s.shop.name %>"></div>
+      <div class="field span-2"><label for="tagline">Podtitul</label><input id="tagline" name="tagline" value="<%= s.shop.tagline %>"></div>
+      <div class="field span-2"><label for="companyName">Firma (na fakturu)</label><input id="companyName" name="companyName" value="<%= s.shop.companyName %>"></div>
+      <div class="field"><label for="ico">IČO</label><input id="ico" name="ico" value="<%= s.shop.ico %>"></div>
+      <div class="field"><label for="dic">DIČ</label><input id="dic" name="dic" value="<%= s.shop.dic %>"></div>
+      <div class="field span-2"><label for="street">Ulice</label><input id="street" name="street" value="<%= s.shop.street %>"></div>
+      <div class="field"><label for="city">Město</label><input id="city" name="city" value="<%= s.shop.city %>"></div>
+      <div class="field"><label for="zip">PSČ</label><input id="zip" name="zip" value="<%= s.shop.zip %>"></div>
+      <div class="field"><label for="country">Země</label><input id="country" name="country" value="<%= s.shop.country %>"></div>
+      <div class="field"><label for="email">E-mail</label><input id="email" name="email" value="<%= s.shop.email %>"></div>
+      <div class="field"><label for="phone">Telefon</label><input id="phone" name="phone" value="<%= s.shop.phone %>"></div>
+      <div class="field span-4"><label for="registry">Zápis v rejstříku</label><input id="registry" name="registry" value="<%= s.shop.registry %>" placeholder="Zapsáno v obchodním rejstříku vedeném Krajským soudem v Brně, oddíl C, vložka …"></div>
+      <div class="field span-2"><label for="bankAccount">Číslo účtu (zobrazí se zákazníkovi)</label><input id="bankAccount" name="bankAccount" value="<%= s.shop.bankAccount %>" placeholder="123456789/0800"></div>
+      <div class="field span-2<%= s.shop.iban && !ibanValid ? ' has-error' : '' %>"><label for="iban">IBAN pro QR platbu</label><input id="iban" name="iban" value="<%= s.shop.iban %>" placeholder="CZ.."><% if (s.shop.iban && !ibanValid) { %><div class="error">IBAN nemá platný kontrolní součet – QR kód se nezobrazí.</div><% } else { %><div class="hint">Bez platného IBANu se QR platba nezobrazí.</div><% } %></div>
+      <div class="field span-4"><label for="pickupAddress">Osobní odběr – adresa a otevírací doba</label><input id="pickupAddress" name="pickupAddress" value="<%= s.shop.pickupAddress %>"></div>
+    </div>
+  </fieldset>
+  <fieldset class="box">
+    <legend>Doklady</legend>
+    <div class="form-grid">
+      <div class="field"><label for="orderSeries">Řada objednávek</label><input id="orderSeries" name="orderSeries" value="<%= s.shop.orderSeries %>" inputmode="numeric"><div class="hint">Číslo = rok + řada + pořadí, např. <%= String(new Date().getFullYear()).slice(-2) %><%= s.shop.orderSeries %>00001</div></div>
+      <div class="field"><label for="invoiceSeries">Řada faktur</label><input id="invoiceSeries" name="invoiceSeries" value="<%= s.shop.invoiceSeries %>" inputmode="numeric"><div class="hint">např. <%= String(new Date().getFullYear()).slice(-2) %><%= s.shop.invoiceSeries %>00001</div></div>
+      <div class="field"><label for="invoiceDueDays">Splatnost faktur (dní)</label><input id="invoiceDueDays" name="invoiceDueDays" value="<%= s.shop.invoiceDueDays %>" inputmode="numeric"></div>
+      <div class="field">
+        <span class="label">Možnosti</span>
+        <label class="check"><input type="checkbox" name="vatPayer" value="1"<% if (s.shop.vatPayer) { %> checked<% } %>><span>Jsme plátci DPH</span></label>
+        <label class="check"><input type="checkbox" name="autoInvoice" value="1"<% if (s.shop.autoInvoice) { %> checked<% } %>><span>Fakturu vystavit automaticky po zaplacení / odeslání</span></label>
+      </div>
+    </div>
+  </fieldset>
+  <fieldset class="box">
+    <legend>Doprava</legend>
+    <div class="field" style="max-width:260px"><label for="freeFrom">Doprava zdarma od (Kč)</label><input id="freeFrom" name="freeFrom" value="<%= s.shipping.freeFrom / 100 %>" inputmode="numeric"></div>
+    <table class="table">
+      <thead><tr><th>Aktivní</th><th>Název</th><th>Popis</th><th>Cena (Kč)</th><th>Dopravce v POHODĚ</th></tr></thead>
+      <tbody>
+        <% s.shipping.methods.forEach(function (m) { %>
+          <tr>
+            <td><input type="checkbox" name="ship_active_<%= m.code %>" value="1"<% if (m.active) { %> checked<% } %> aria-label="Aktivní: <%= m.label %>"></td>
+            <td><input name="ship_label_<%= m.code %>" value="<%= m.label %>"></td>
+            <td><input name="ship_desc_<%= m.code %>" value="<%= m.description %>"></td>
+            <td style="width:110px"><input name="ship_price_<%= m.code %>" value="<%= m.price / 100 %>" inputmode="decimal"></td>
+            <td style="width:150px"><input name="ship_pohoda_<%= m.code %>" value="<%= m.pohodaCarrier %>" placeholder="zkratka"></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </fieldset>
+  <fieldset class="box">
+    <legend>Platba</legend>
+    <table class="table">
+      <thead><tr><th>Aktivní</th><th>Název</th><th>Popis</th><th>Příplatek (Kč)</th><th>Forma úhrady v POHODĚ</th></tr></thead>
+      <tbody>
+        <% s.payment.methods.forEach(function (m) { %>
+          <tr>
+            <td><input type="checkbox" name="pay_active_<%= m.code %>" value="1"<% if (m.active) { %> checked<% } %> aria-label="Aktivní: <%= m.label %>"></td>
+            <td><input name="pay_label_<%= m.code %>" value="<%= m.label %>"></td>
+            <td><input name="pay_desc_<%= m.code %>" value="<%= m.description %>"></td>
+            <td style="width:110px"><input name="pay_price_<%= m.code %>" value="<%= m.price / 100 %>" inputmode="decimal"></td>
+            <td style="width:150px"><input name="pay_pohoda_<%= m.code %>" value="<%= m.pohodaIds %>" placeholder="typ: <%= m.pohodaType %>"></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <p class="small muted">Prázdné pole „Forma úhrady v POHODĚ“ = posílá se standardní typ (<i>draft</i> převodem, <i>delivery</i> dobírka, <i>cash</i> hotově). Vyplňte zkratku, pokud v POHODĚ používáte vlastní formy úhrady.</p>
+  </fieldset>
+  <fieldset class="box" id="email">
+    <legend>E-maily</legend>
+    <p class="small" style="margin:0"><% if (smtpConfigured) { %>E-maily se odesílají přes SMTP server nastavený v souboru .env.<% } else { %><b>SMTP není nastavené</b> – e-maily se ukládají do složky <code>data/outbox</code> a zákazníkům neodchází. Doplňte SMTP_HOST, SMTP_USER, SMTP_PASS a MAIL_FROM do .env a restartujte obchod.<% } %></p>
+  </fieldset>
+  <button class="btn btn-wine" type="submit">Uložit nastavení</button>
+</form>
+<%- include('_bottom') %>

@@ -1,0 +1,39 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Přehled</h1></div>
+<div class="stats">
+  <div class="stat"><b><%= czk(stats.today.sum) %></b><span>Dnes, <%= stats.today.n %> <%= plural(stats.today.n, 'objednávka', 'objednávky', 'objednávek') %></span></div>
+  <div class="stat"><b><%= czk(stats.month.sum) %></b><span>Posledních 30 dní, <%= stats.month.n %> <%= plural(stats.month.n, 'objednávka', 'objednávky', 'objednávek') %></span></div>
+  <div class="stat"><b><%= stats.customers %></b><span>Registrovaných zákazníků</span></div>
+  <div class="stat"><b><%= stats.pointsOutstanding.toLocaleString('cs-CZ') %></b><span>Nevyčerpaných bodů (<%= czk(stats.pointsOutstanding * loyaltyCfg.pointValue) %>)</span></div>
+</div>
+<div class="cols-3-1">
+  <div>
+    <div class="panel">
+      <div class="admin-head" style="margin-bottom:8px"><h2 style="margin:0">K vyřízení</h2><a href="/admin/objednavky">Všechny objednávky</a></div>
+      <% if (toHandle.length) { %><%- include('_orders-table', { list: toHandle }) %><% } else { %><p class="muted">Žádné otevřené objednávky.</p><% } %>
+    </div>
+    <div class="panel">
+      <h2>Dochází zásoby</h2>
+      <% if (lowStock.length) { %>
+        <table class="table"><thead><tr><th>Produkt</th><th>Kód</th><th class="r">Skladem</th></tr></thead><tbody>
+          <% lowStock.forEach(function (p) { %><tr><td><a href="/admin/produkty/<%= p.id %>"><%= p.name %></a></td><td class="small"><%= p.code %></td><td class="r"><span class="status <%= p.stock ? 'warn' : 'err' %>"><%= p.stock %> ks</span></td></tr><% }) %>
+        </tbody></table>
+      <% } else { %><p class="muted">Všechno je skladem.</p><% } %>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Před spuštěním</h2>
+      <ul class="checklist">
+        <% checklist.forEach(function (c) { %><li><span class="mark <%= c.done ? 'done' : 'todo' %>"><%= c.done ? '✓' : '!' %></span><a href="<%= c.href %>"><%= c.text %></a></li><% }) %>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Zákazníci podle úrovně</h2>
+      <table class="table"><tbody>
+        <% tierCounts.forEach(function (r) { %><tr><td><%= r.tier.name %> <span class="muted small">(<%= r.tier.discountPct %> %)</span></td><td class="r"><%= r.n %></td></tr><% }) %>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+<%- include('_bottom') %>

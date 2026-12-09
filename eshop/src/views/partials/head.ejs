@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= locals.title ? `${title} | ${shop.name}` : `${shop.name} – ${shop.tagline}` %></title>
+<meta name="description" content="<%= locals.description || `${shop.name}: ${shop.tagline}. Doprava po celé ČR, věrnostní program s body a trvalou slevou.` %>">
+<link rel="preload" href="/fonts/alegreya/alegreya-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/fonts.css">
+<link rel="stylesheet" href="/static/css/shop.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M13 2h6v8c0 3 4 4 4 8v12H9V18c0-4 4-5 4-8z' fill='%231f3a2e'/%3E%3Crect x='9' y='19' width='14' height='6' fill='%23c9a646'/%3E%3C/svg%3E">
+<script src="/static/js/shop.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#obsah">Přeskočit na obsah</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="wordmark" href="/"><%= shop.name %><small><%= shop.tagline %></small></a>
+    <form class="search" action="/vina" method="get" role="search">
+      <label class="visually-hidden" for="q">Hledat víno</label>
+      <input id="q" type="search" name="q" placeholder="Hledat odrůdu, vinařství, oblast…" value="<%= locals.filters ? filters.q : '' %>">
+    </form>
+    <div class="tools">
+      <% if (user) { %>
+        <a class="tool" href="<%= user.role === 'admin' ? '/admin' : '/ucet' %>">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+          <span class="label"><%= user.role === 'admin' ? 'Administrace' : (user.first_name || 'Můj účet') %></span>
+          <% if (user.role !== 'admin' && loyaltyCfg.enabled) { %><span class="tierchip" title="Věrnostní body"><%= points(user.points) %></span><% } %>
+        </a>
+      <% } else { %>
+        <a class="tool" href="/prihlaseni">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+          <span class="label">Přihlásit</span>
+        </a>
+      <% } %>
+      <a class="tool" href="/kosik" aria-label="Košík, <%= cartCount %> lahví">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h2l2.2 11h11.3L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>
+        <span class="label">Košík</span>
+        <% if (cartCount) { %><span class="badge"><%= cartCount %></span><% } %>
+      </a>
+    </div>
+  </div>
+  <nav class="nav wrap" aria-label="Kategorie">
+    <ul>
+      <% categories.forEach(function (c) { %>
+        <li><a href="/kategorie/<%= c.slug %>"<% if (path === '/kategorie/' + c.slug) { %> aria-current="page"<% } %>><%= c.name %></a></li>
+      <% }) %>
+      <li><a href="/vina"<% if (path === '/vina') { %> aria-current="page"<% } %>>Všechna vína</a></li>
+      <% if (loyaltyCfg.enabled) { %><li class="nav-loyalty"><a href="/vernostni-program"<% if (path === '/vernostni-program') { %> aria-current="page"<% } %>>Věrnostní program</a></li><% } %>
+    </ul>
+  </nav>
+</header>
+<main id="obsah">
+<% if (flash.length) { %>
+  <div class="wrap flashes" role="status">
+    <% flash.forEach(function (f) { %><div class="flash <%= f.type %>"><%= f.message %></div><% }) %>
+  </div>
+<% } %>

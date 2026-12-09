@@ -1,0 +1,49 @@
+<%- include('_top') %>
+<div class="admin-head"><div><div class="crumbs"><a href="/admin/zakaznici">Zákazníci</a></div><h1><%= title %></h1></div></div>
+<div class="cols-3-1">
+  <div>
+    <div class="panel" style="padding:0">
+      <% if (orders.length) { %><%- include('_orders-table', { list: orders }) %><% } else { %><p class="muted" style="padding:16px">Žádné objednávky.</p><% } %>
+    </div>
+    <div class="panel">
+      <h2>Pohyby bodů</h2>
+      <table class="table">
+        <thead><tr><th>Datum</th><th>Typ</th><th>Popis</th><th class="r">Body</th></tr></thead>
+        <tbody>
+          <% history.forEach(function (h) { %><tr><td class="small"><%= date(h.created_at, { time: true }) %></td><td><%= POINT_TYPES[h.type] || h.type %></td><td class="small"><%= h.note %></td><td class="r <%= h.points > 0 ? 'plus' : 'minus' %>"><%= h.points > 0 ? '+' : '' %><%= h.points %></td></tr><% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Kontakt</h2>
+      <p class="small" style="margin:0"><a href="mailto:<%= customer.email %>"><%= customer.email %></a><br><%= customer.phone %><br><%= customer.street %> <%= customer.zip %> <%= customer.city %><% if (customer.company) { %><br><%= customer.company %>, IČO <%= customer.ico %><% } %><br>Newsletter: <%= customer.newsletter ? 'ano' : 'ne' %></p>
+    </div>
+    <div class="panel">
+      <h2>Věrnost</h2>
+      <dl class="kv" style="margin-bottom:12px">
+        <dt>Úroveň</dt><dd><b><%= overview.current.name %></b> (<%= overview.current.discountPct %> %)</dd>
+        <dt>Útrata</dt><dd><%= czk(overview.spent) %></dd>
+        <dt>Body</dt><dd><%= overview.points %></dd>
+      </dl>
+      <form method="post" action="/admin/zakaznici/<%= customer.id %>/body">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="points">Přidat nebo odebrat body</label><input id="points" name="points" inputmode="numeric" placeholder="např. 200 nebo -50"></div>
+        <div class="field"><label for="note">Důvod</label><input id="note" name="note" placeholder="např. kompenzace za rozbitou lahev"></div>
+        <button class="btn btn-ghost btn-small" type="submit">Upravit body</button>
+      </form>
+      <form method="post" action="/admin/zakaznici/<%= customer.id %>/uroven" style="margin-top:16px">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="tier">Úroveň</label>
+          <select id="tier" name="tier">
+            <option value="">Podle útraty (automaticky)</option>
+            <% tiers.forEach(function (t) { %><option value="<%= t.code %>"<% if (customer.tier_override === t.code) { %> selected<% } %>><%= t.name %> – <%= t.discountPct %> % (ručně)</option><% }) %>
+          </select>
+        </div>
+        <button class="btn btn-ghost btn-small" type="submit">Nastavit úroveň</button>
+      </form>
+    </div>
+  </div>
+</div>
+<%- include('_bottom') %>

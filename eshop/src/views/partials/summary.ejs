@@ -1,0 +1,32 @@
+<table>
+  <tbody>
+    <tr><td>Zboží (<%= calc.quantity %> <%= plural(calc.quantity, 'lahev', 'lahve', 'lahví') %>)</td><td><%= czk(calc.itemsTotal) %></td></tr>
+    <% if (calc.tierDiscount) { %>
+      <tr class="discount"><td>Věrnostní sleva <%= calc.discountPct %>&nbsp;% (<%= calc.tier.name %>)</td><td>−<%= czk(calc.tierDiscount) %></td></tr>
+    <% } %>
+    <% if (calc.pointsDiscount) { %>
+      <tr class="discount"><td>Uplatněné body (<%= calc.pointsUsed %>)</td><td>−<%= czk(calc.pointsDiscount) %></td></tr>
+    <% } %>
+    <% if (calc.shipping) { %>
+      <tr><td><%= calc.shipping.label %></td><td><%= calc.shippingPrice ? czk(calc.shippingPrice) : 'zdarma' %></td></tr>
+    <% } else { %>
+      <tr><td>Doprava</td><td class="muted">vyberete v pokladně</td></tr>
+    <% } %>
+    <% if (calc.payment) { %>
+      <tr><td><%= calc.payment.label %></td><td><%= calc.paymentPrice ? czk(calc.paymentPrice) : 'zdarma' %></td></tr>
+    <% } %>
+    <% if (calc.rounding) { %>
+      <tr><td>Zaokrouhlení</td><td><%= czk(calc.rounding) %></td></tr>
+    <% } %>
+    <tr class="total"><td>Celkem vč. DPH</td><td><%= czk(calc.total) %></td></tr>
+  </tbody>
+</table>
+<% if (loyaltyCfg.enabled) { %>
+  <p class="points-note">
+    <% if (user) { %>
+      Za tento nákup získáte <b><%= points(calc.pointsEarned) %></b> (připíšeme po doručení).
+    <% } else { %>
+      S účtem byste za tento nákup získali <b><%= points(calc.pointsIfRegistered) %></b> a s rostoucí útratou trvalou slevu až <%= Math.max.apply(null, loyaltyCfg.tiers.map(function (t) { return t.discountPct; })) %>&nbsp;%.
+    <% } %>
+  </p>
+<% } %>

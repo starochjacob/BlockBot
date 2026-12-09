@@ -1,0 +1,49 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="page-head">
+    <h1>Věrnostní program</h1>
+    <p>Dva způsoby, jak u nás ušetřit: body za každý nákup a trvalá sleva, která roste s vaší celkovou útratou.</p>
+  </div>
+  <% if (overview) { %>
+    <div class="tiercard">
+      <div>
+        <span class="small">Vaše úroveň</span>
+        <div class="tiername"><%= overview.current.name %></div>
+        <% if (overview.next) { %>
+          <div class="progress" style="margin-top:16px"><span style="width:<%= overview.progress %>%"></span></div>
+          <p>Do úrovně <%= overview.next.name %> (<%= overview.next.discountPct %>&nbsp;% sleva) zbývá nakoupit za <%= czk(overview.remaining) %>.</p>
+        <% } else { %><p>Máte nejvyšší úroveň. Děkujeme!</p><% } %>
+      </div>
+      <div class="balance"><span class="small">Body k uplatnění</span><b><%= overview.points %></b><span class="small">= <%= czk(overview.pointsValue) %> sleva</span></div>
+    </div>
+  <% } %>
+</div>
+<section class="ladder" style="margin-top:16px">
+  <div class="wrap">
+    <h2>Úrovně a trvalá sleva</h2>
+    <p>Úroveň se počítá z celkové útraty za zboží ve vyřízených objednávkách. Sleva platí automaticky na všechno zboží v košíku, nemusíte zadávat žádný kód.</p>
+    <ol class="steps">
+      <% tiers.forEach(function (t) { %>
+        <li class="<%= overview && overview.current.code === t.code ? 'current' : '' %>">
+          <div class="rung">
+            <span class="pct"><%= t.discountPct %>&nbsp;%</span>
+            <span class="name"><%= t.name %></span>
+            <span class="from"><%= t.minSpent ? 'od útraty ' + czk(t.minSpent) : 'hned po registraci' %><% if (t.pointsMultiplier > 1) { %>, body ×<%= String(t.pointsMultiplier).replace('.', ',') %><% } %></span>
+          </div>
+        </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+<div class="wrap prose">
+  <h2>Jak sbírat a uplatnit body</h2>
+  <ul>
+    <li>Za každých <b><%= loyaltyCfg.czkPerPoint %> Kč</b> utracených za víno získáte 1 bod. Na vyšších úrovních body násobíme.</li>
+    <li>Body připíšeme, jakmile je objednávka <%= loyaltyCfg.creditOn === 'shipped' ? 'odeslaná' : 'doručená' %>. Za dopravu a platbu se body nepočítají.</li>
+    <li>V pokladně zadáte, kolik bodů chcete použít. 1 bod = <%= czk(loyaltyCfg.pointValue) %> sleva, uplatnit lze od <%= points(loyaltyCfg.minRedeem) %> a nejvýše na <%= loyaltyCfg.maxRedeemPct %>&nbsp;% ceny zboží.</li>
+    <% if (loyaltyCfg.signupBonus) { %><li>Za založení účtu dostanete <b><%= points(loyaltyCfg.signupBonus) %></b> na uvítanou.</li><% } %>
+    <li>Když objednávku stornujete, použité body vrátíme.</li>
+  </ul>
+  <% if (!user) { %><p><a class="btn btn-wine" href="/registrace">Založit účet</a> <a class="btn btn-ghost" href="/prihlaseni">Přihlásit se</a></p><% } %>
+</div>
+<%- include('../partials/foot') %>

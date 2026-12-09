@@ -1,0 +1,73 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="/">Úvod</a> / <% if (category) { %><a href="/vina">Vína</a> / <%= category.name %><% } else { %>Vína<% } %></div>
+    <h1><%= title %></h1>
+    <% if (category) { %><p><%= category.description %></p><% } %>
+  </div>
+  <div class="catalog">
+    <form class="filters" method="get" data-autosubmit>
+      <% if (filters.q) { %><input type="hidden" name="q" value="<%= filters.q %>"><% } %>
+      <% if (facets.sweetness.length) { %>
+      <fieldset>
+        <legend>Sladkost</legend>
+        <% facets.sweetness.forEach(function (f) { %>
+          <label class="check"><input type="checkbox" name="sladkost" value="<%= f.value %>"<% if (filters.sweetness.includes(f.value)) { %> checked<% } %>><span><%= f.value %> <span class="count">(<%= f.n %>)</span></span></label>
+        <% }) %>
+      </fieldset>
+      <% } %>
+      <% if (facets.countries.length > 1) { %>
+      <fieldset>
+        <legend>Země</legend>
+        <label class="check"><input type="radio" name="zeme" value=""<% if (!filters.country) { %> checked<% } %>><span>Všechny</span></label>
+        <% facets.countries.forEach(function (f) { %>
+          <label class="check"><input type="radio" name="zeme" value="<%= f.value %>"<% if (filters.country === f.value) { %> checked<% } %>><span><%= f.value %> <span class="count">(<%= f.n %>)</span></span></label>
+        <% }) %>
+      </fieldset>
+      <% } %>
+      <fieldset>
+        <legend>Cena</legend>
+        <% [['', 'Jakákoli'], ['250', 'do 250 Kč'], ['350', 'do 350 Kč'], ['500', 'do 500 Kč']].forEach(function (o) { %>
+          <label class="check"><input type="radio" name="do" value="<%= o[0] %>"<% if (String(filters.maxPrice || '') === o[0]) { %> checked<% } %>><span><%= o[1] %></span></label>
+        <% }) %>
+      </fieldset>
+      <fieldset>
+        <legend>Dostupnost</legend>
+        <label class="check"><input type="checkbox" name="skladem" value="1"<% if (filters.inStock) { %> checked<% } %>><span>Jen skladem</span></label>
+      </fieldset>
+      <input type="hidden" name="razeni" value="<%= filters.sort %>">
+      <button class="btn btn-ghost btn-small js-hide" type="submit">Použít filtr</button>
+    </form>
+    <div>
+      <div class="toolbar">
+        <span class="muted"><%= products.length %> <%= plural(products.length, 'víno', 'vína', 'vín') %></span>
+        <form method="get" data-autosubmit>
+          <% if (filters.q) { %><input type="hidden" name="q" value="<%= filters.q %>"><% } %>
+          <% filters.sweetness.forEach(function (s) { %><input type="hidden" name="sladkost" value="<%= s %>"><% }) %>
+          <% if (filters.country) { %><input type="hidden" name="zeme" value="<%= filters.country %>"><% } %>
+          <% if (filters.maxPrice) { %><input type="hidden" name="do" value="<%= filters.maxPrice %>"><% } %>
+          <% if (filters.inStock) { %><input type="hidden" name="skladem" value="1"><% } %>
+          <label class="visually-hidden" for="razeni">Řazení</label>
+          <select id="razeni" name="razeni">
+            <% [['doporucene', 'Doporučené'], ['cena-vzestupne', 'Od nejlevnějšího'], ['cena-sestupne', 'Od nejdražšího'], ['rocnik', 'Nejnovější ročník']].forEach(function (o) { %>
+              <option value="<%= o[0] %>"<% if (filters.sort === o[0]) { %> selected<% } %>><%= o[1] %></option>
+            <% }) %>
+          </select>
+          <button class="btn btn-ghost btn-small js-hide" type="submit">Seřadit</button>
+        </form>
+      </div>
+      <% if (products.length) { %>
+        <div class="shelf cols-3">
+          <% products.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty">
+          <h2>Tomu nic neodpovídá</h2>
+          <p>Zkuste ubrat některý filtr nebo hledat jinou odrůdu.</p>
+          <a class="btn btn-ghost" href="<%= category ? '/kategorie/' + category.slug : '/vina' %>">Zrušit filtry</a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

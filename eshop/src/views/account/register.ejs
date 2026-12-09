@@ -1,0 +1,38 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="auth wide">
+    <h1>Registrace</h1>
+    <% if (loyaltyCfg.enabled) { %>
+    <div class="perks">
+      <b>S účtem získáte:</b>
+      <ul>
+        <% if (loyaltyCfg.signupBonus) { %><li><%= points(loyaltyCfg.signupBonus) %> na uvítanou</li><% } %>
+        <li>1 bod za každých <%= loyaltyCfg.czkPerPoint %> Kč – body uplatníte jako slevu</li>
+        <li>trvalou slevu až <%= Math.max.apply(null, loyaltyCfg.tiers.map(function (t) { return t.discountPct; })) %>&nbsp;% podle celkové útraty</li>
+        <li>přehled objednávek a faktur na jednom místě</li>
+      </ul>
+    </div>
+    <% } %>
+    <form method="post" action="/registrace" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="grid-2">
+        <%- include('../partials/field', { name: 'first_name', label: 'Jméno', autocomplete: 'given-name' }) %>
+        <%- include('../partials/field', { name: 'last_name', label: 'Příjmení', autocomplete: 'family-name' }) %>
+      </div>
+      <%- include('../partials/field', { name: 'email', label: 'E-mail', type: 'email', autocomplete: 'email' }) %>
+      <%- include('../partials/field', { name: 'phone', label: 'Telefon', type: 'tel', optional: true, autocomplete: 'tel' }) %>
+      <div class="grid-2">
+        <%- include('../partials/field', { name: 'password', label: 'Heslo', type: 'password', autocomplete: 'new-password', hint: 'Alespoň 8 znaků.' }) %>
+        <%- include('../partials/field', { name: 'password2', label: 'Heslo znovu', type: 'password', autocomplete: 'new-password' }) %>
+      </div>
+      <label class="check"><input type="checkbox" name="adult" value="1"<% if (values.adult === '1') { %> checked<% } %>><span>Je mi více než 18 let.</span></label>
+      <% if (errors.adult) { %><div class="error"><%= errors.adult %></div><% } %>
+      <label class="check"><input type="checkbox" name="gdpr" value="1"<% if (values.gdpr === '1') { %> checked<% } %>><span>Souhlasím se <a href="/ochrana-osobnich-udaju" target="_blank">zpracováním osobních údajů</a> pro vedení účtu a věrnostní program.</span></label>
+      <% if (errors.gdpr) { %><div class="error"><%= errors.gdpr %></div><% } %>
+      <label class="check"><input type="checkbox" name="newsletter" value="1"<% if (values.newsletter === '1') { %> checked<% } %>><span>Chci dostávat novinky a nabídky e-mailem (nepovinné).</span></label>
+      <button class="btn btn-wine btn-block" type="submit" style="margin-top:12px">Založit účet</button>
+    </form>
+    <p class="alt">Už účet máte? <a href="/prihlaseni">Přihlaste se</a>.</p>
+  </div>
+</div>
+<%- include('../partials/foot') %>

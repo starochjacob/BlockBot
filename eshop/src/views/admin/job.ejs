@@ -1,0 +1,18 @@
+<%- include('_top') %>
+<div class="admin-head"><div><div class="crumbs"><a href="/admin/pohoda">POHODA</a></div><h1><%= title %></h1></div>
+  <% if (job.request_xml) { %><a class="btn btn-ghost btn-small" href="/admin/pohoda/uloha/<%= job.id %>/xml">Stáhnout XML</a><% } %>
+</div>
+<div class="panel">
+  <dl class="kv">
+    <dt>Typ</dt><dd><%= { order: 'Objednávka přijatá', invoice: 'Faktura vydaná', stock: 'Načtení skladu' }[job.type] || job.type %></dd>
+    <% if (job.order_number) { %><dt>Objednávka</dt><dd><a href="/admin/objednavky/<%= job.order_id %>"><%= job.order_number %></a></dd><% } %>
+    <dt>Stav</dt><dd><%= { pending: 'čeká', done: 'hotovo', error: 'chyba', waiting_export: 'k exportu', exported: 'exportováno' }[job.status] || job.status %></dd>
+    <dt>Pokusy</dt><dd><%= job.attempts %></dd>
+    <% if (job.error) { %><dt>Chyba</dt><dd style="color:var(--err)"><%= job.error %></dd><% } %>
+    <% if (job.result) { %><dt>Výsledek</dt><dd><code><%= job.result %></code></dd><% } %>
+  </dl>
+</div>
+<h2>Odeslané XML</h2>
+<pre class="xml"><%= requestXml ? requestXml.replace(/></g, '>\n<') : '–' %></pre>
+<% if (job.response_xml) { %><h2>Odpověď POHODY</h2><pre class="xml"><%= job.response_xml.replace(/></g, '>\n<') %></pre><% } %>
+<%- include('_bottom') %>

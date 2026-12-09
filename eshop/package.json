@@ -1,0 +1,28 @@
+{
+  "name": "vinoteka-eshop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E-shop s vínem a proseccem – věrnostní program a napojení na účetní systém POHODA (mServer / XML).",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "seed": "node --disable-warning=ExperimentalWarning src/db/seed.js",
+    "pohoda:mock": "node --disable-warning=ExperimentalWarning src/pohoda/mock-server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "dependencies": {
+    "@fontsource/alegreya": "^5.3.1",
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.5",
+    "qrcode": "^1.5.4"
+  }
+}

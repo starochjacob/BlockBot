@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<div class="wrap prose">
+  <h1>Kontakt</h1>
+  <p><b><%= shop.companyName %></b><br><%= shop.street %><br><%= shop.zip %> <%= shop.city %></p>
+  <p><% if (shop.ico) { %>IČO: <%= shop.ico %><br><% } %><% if (shop.dic) { %>DIČ: <%= shop.dic %><br><% } %><%= shop.registry %></p>
+  <p>E-mail: <a href="mailto:<%= shop.email %>"><%= shop.email %></a><br>Telefon: <%= shop.phone %></p>
+  <h2>Osobní odběr</h2>
+  <p><%= shop.pickupAddress %></p>
+</div>
+<%- include('../partials/foot') %>

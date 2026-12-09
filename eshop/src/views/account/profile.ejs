@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<div class="wrap account">
+  <%- include('_nav') %>
+  <div style="max-width:720px">
+    <h1>Osobní údaje</h1>
+    <p class="muted">Údaje předvyplníme v pokladně.</p>
+    <form method="post" action="/ucet/udaje" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="grid-2">
+        <%- include('../partials/field', { name: 'first_name', label: 'Jméno' }) %>
+        <%- include('../partials/field', { name: 'last_name', label: 'Příjmení' }) %>
+        <%- include('../partials/field', { name: 'email', label: 'E-mail', type: 'email' }) %>
+        <%- include('../partials/field', { name: 'phone', label: 'Telefon', type: 'tel', optional: true }) %>
+      </div>
+      <%- include('../partials/field', { name: 'street', label: 'Ulice a číslo popisné', optional: true }) %>
+      <div class="grid-3">
+        <%- include('../partials/field', { name: 'city', label: 'Město', optional: true }) %>
+        <%- include('../partials/field', { name: 'zip', label: 'PSČ', optional: true }) %>
+        <div class="field"><label for="f-country">Země</label><select id="f-country" name="country"><option value="CZ">Česko</option><option value="SK"<% if (values.country === 'SK') { %> selected<% } %>>Slovensko</option></select></div>
+      </div>
+      <div class="grid-3">
+        <%- include('../partials/field', { name: 'company', label: 'Firma', optional: true }) %>
+        <%- include('../partials/field', { name: 'ico', label: 'IČO', optional: true }) %>
+        <%- include('../partials/field', { name: 'dic', label: 'DIČ', optional: true }) %>
+      </div>
+      <label class="check"><input type="checkbox" name="newsletter" value="1"<% if (String(values.newsletter) === '1') { %> checked<% } %>><span>Chci dostávat novinky e-mailem</span></label>
+      <button class="btn btn-glass" type="submit">Uložit údaje</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/foot') %>

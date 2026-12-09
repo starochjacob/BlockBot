@@ -1,0 +1,39 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Věrnostní program</h1><a href="/vernostni-program" target="_blank">Jak to vidí zákazník</a></div>
+<form method="post" action="/admin/vernost">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <fieldset class="box">
+    <legend>Body</legend>
+    <label class="check"><input type="checkbox" name="enabled" value="1"<% if (cfg.enabled) { %> checked<% } %>><span>Věrnostní program je zapnutý</span></label>
+    <div class="form-grid">
+      <div class="field"><label for="czkPerPoint">1 bod za každých (Kč)</label><input id="czkPerPoint" name="czkPerPoint" value="<%= cfg.czkPerPoint %>" inputmode="numeric"></div>
+      <div class="field"><label for="pointValue">Hodnota 1 bodu (Kč)</label><input id="pointValue" name="pointValue" value="<%= String(cfg.pointValue / 100).replace('.', ',') %>" inputmode="decimal"></div>
+      <div class="field"><label for="signupBonus">Bonus za registraci (bodů)</label><input id="signupBonus" name="signupBonus" value="<%= cfg.signupBonus %>" inputmode="numeric"></div>
+      <div class="field"><label for="minRedeem">Uplatnit lze od (bodů)</label><input id="minRedeem" name="minRedeem" value="<%= cfg.minRedeem %>" inputmode="numeric"></div>
+      <div class="field"><label for="maxRedeemPct">Body pokryjí max. (% ceny zboží)</label><input id="maxRedeemPct" name="maxRedeemPct" value="<%= cfg.maxRedeemPct %>" inputmode="numeric"></div>
+      <div class="field span-2"><label for="creditOn">Body a útratu připsat, když je objednávka</label>
+        <select id="creditOn" name="creditOn"><option value="completed"<% if (cfg.creditOn === 'completed') { %> selected<% } %>>vyřízená (doručená)</option><option value="shipped"<% if (cfg.creditOn === 'shipped') { %> selected<% } %>>odeslaná</option></select>
+      </div>
+    </div>
+    <p class="small muted">Příklad: 1 bod za 10 Kč a hodnota 1 Kč = zákazník dostane zpět 10 % útraty v bodech.</p>
+  </fieldset>
+  <fieldset class="box">
+    <legend>Úrovně (trvalá sleva podle celkové útraty)</legend>
+    <table class="table tier-table">
+      <thead><tr><th>Název</th><th>Od útraty (Kč)</th><th>Sleva (%)</th><th>Násobek bodů</th></tr></thead>
+      <tbody>
+        <% for (var i = 0; i < 6; i++) { var t = cfg.tiers[i] || {}; %>
+          <tr>
+            <td><input type="hidden" name="tier_code_<%= i %>" value="<%= t.code || '' %>"><input name="tier_name_<%= i %>" value="<%= t.name || '' %>" aria-label="Název úrovně <%= i + 1 %>" placeholder="<%= i >= cfg.tiers.length ? 'nová úroveň' : '' %>"></td>
+            <td><input name="tier_min_<%= i %>" value="<%= t.minSpent !== undefined ? t.minSpent / 100 : '' %>" inputmode="numeric" aria-label="Od útraty"<% if (i === 0) { %> readonly<% } %>></td>
+            <td><input name="tier_pct_<%= i %>" value="<%= t.discountPct !== undefined ? String(t.discountPct).replace('.', ',') : '' %>" inputmode="decimal" aria-label="Sleva v procentech"></td>
+            <td><input name="tier_mult_<%= i %>" value="<%= t.pointsMultiplier !== undefined ? String(t.pointsMultiplier).replace('.', ',') : '' %>" inputmode="decimal" aria-label="Násobek bodů"></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+    <p class="small muted">Úroveň se počítá z útraty za zboží (po slevách) ve vyřízených objednávkách. Úroveň smažete vymazáním názvu. První úroveň platí od 0 Kč. Sleva úrovně se do POHODY posílá jako procentní sleva na položkách.</p>
+  </fieldset>
+  <button class="btn btn-wine" type="submit">Uložit pravidla</button>
+</form>
+<%- include('_bottom') %>

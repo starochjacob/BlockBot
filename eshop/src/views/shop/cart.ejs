@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="page-head"><h1>Košík</h1></div>
+  <% if (!calc.items.length) { %>
+    <div class="empty">
+      <p>Košík je zatím prázdný. Vyberte si z bílých, červených a růžových vín nebo prosecca.</p>
+      <a class="btn btn-wine" href="/vina">Vybrat víno</a>
+    </div>
+  <% } else { %>
+  <div class="cart-layout">
+    <form method="post" action="/kosik/upravit">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <ul class="lines">
+        <% calc.items.forEach(function (i) { %>
+          <li class="line">
+            <img src="<%= productImage(i.product) %>" alt="">
+            <div>
+              <div class="name"><a href="/vino/<%= i.product.slug %>"><%= i.name %></a></div>
+              <div class="muted small"><%= i.product.producer %></div>
+              <% if (i.product.stock < i.quantity) { %><div class="small" style="color:var(--err)">Skladem jen <%= i.product.stock %> ks</div><% } %>
+              <button class="linkbtn small" type="submit" name="remove" value="<%= i.productId %>">Odebrat</button>
+            </div>
+            <div class="unit muted small num"><%= czk(i.unitPrice) %> / ks</div>
+            <div>
+              <label class="visually-hidden" for="qty_<%= i.productId %>">Počet: <%= i.name %></label>
+              <input class="qty" id="qty_<%= i.productId %>" type="number" name="qty_<%= i.productId %>" value="<%= i.quantity %>" min="0" max="99" data-autosubmit-field>
+            </div>
+            <div class="sum num"><%= czk(i.lineTotal) %><% if (i.discountPct) { %><div class="muted small"><s><%= czk(i.gross) %></s></div><% } %></div>
+          </li>
+        <% }) %>
+      </ul>
+      <p style="margin-top:16px"><button class="btn btn-ghost btn-small" type="submit">Přepočítat</button></p>
+    </form>
+    <aside class="summary" aria-labelledby="souhrn">
+      <h2 id="souhrn">Souhrn</h2>
+      <% if (calc.remainingForFreeShipping > 0) { %>
+        <div class="freeship">
+          Do dopravy zdarma zbývá <b><%= czk(calc.remainingForFreeShipping) %></b>
+          <div class="progress"><span style="width:<%= Math.round(100 - calc.remainingForFreeShipping / calc.freeShippingFrom * 100) %>%"></span></div>
+        </div>
+      <% } else { %>
+        <p class="freeship">Máte dopravu zdarma (Zásilkovna i PPL).</p>
+      <% } %>
+      <%- include('../partials/summary', { calc: calc }) %>
+      <p style="margin-top:16px"><a class="btn btn-wine btn-block" href="/pokladna">Pokračovat k objednávce</a></p>
+      <% if (!user) { %><p class="small muted">Máte účet? <a href="/prihlaseni">Přihlaste se</a> a uplatněte body i věrnostní slevu.</p><% } %>
+    </aside>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

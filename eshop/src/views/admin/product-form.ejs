@@ -1,0 +1,64 @@
+<%- include('_top') %>
+<% var v = product; var f = function (k) { return v[k] === null || v[k] === undefined ? '' : v[k]; }; var money = function (k) { return v[k] ? (typeof v[k] === 'number' ? String(v[k] / 100).replace('.', ',') : v[k]) : ''; }; %>
+<div class="admin-head">
+  <div><div class="crumbs"><a href="/admin/produkty">Produkty</a></div><h1><%= title %></h1></div>
+  <% if (product.id && product.slug) { %><a class="btn btn-ghost btn-small" href="/vino/<%= product.slug %>" target="_blank">Zobrazit v obchodě</a><% } %>
+</div>
+<% if (Object.keys(errors).length) { %><div class="flash err" role="alert">Opravte prosím zvýrazněná pole.</div><% } %>
+<form method="post" action="<%= product.id ? '/admin/produkty/' + product.id : '/admin/produkty/novy' %>" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="cols-3-1">
+    <div>
+      <fieldset class="box">
+        <legend>Základní údaje</legend>
+        <div class="form-grid">
+          <div class="field span-4<%= errors.name ? ' has-error' : '' %>"><label for="name">Název</label><input id="name" name="name" value="<%= f('name') %>"><% if (errors.name) { %><div class="error"><%= errors.name %></div><% } %></div>
+          <div class="field span-2<%= errors.code ? ' has-error' : '' %>"><label for="code">Kód zásoby</label><input id="code" name="code" value="<%= f('code') %>"><% if (errors.code) { %><div class="error"><%= errors.code %></div><% } else { %><div class="hint">Stejný kód jako skladová karta v POHODĚ – podle něj se páruje sklad i doklady.</div><% } %></div>
+          <div class="field"><label for="ean">EAN</label><input id="ean" name="ean" value="<%= f('ean') %>"></div>
+          <div class="field<%= errors.slug ? ' has-error' : '' %>"><label for="slug">Adresa stránky</label><input id="slug" name="slug" value="<%= f('slug') %>" placeholder="vytvoří se z názvu"><% if (errors.slug) { %><div class="error"><%= errors.slug %></div><% } %></div>
+          <div class="field"><label for="category_id">Kategorie</label><select id="category_id" name="category_id"><% allCategories.forEach(function (c) { %><option value="<%= c.id %>"<% if (String(f('category_id')) === String(c.id)) { %> selected<% } %>><%= c.name %></option><% }) %></select></div>
+          <div class="field"><label for="wine_type">Typ (ilustrace lahve)</label><select id="wine_type" name="wine_type"><% Object.keys(WINE_TYPES).forEach(function (k) { %><option value="<%= k %>"<% if (f('wine_type') === k) { %> selected<% } %>><%= WINE_TYPES[k] %></option><% }) %></select></div>
+          <div class="field span-2"><label for="producer">Vinařství</label><input id="producer" name="producer" value="<%= f('producer') %>"></div>
+          <div class="field"><label for="country">Země</label><input id="country" name="country" value="<%= f('country') %>"></div>
+          <div class="field"><label for="region">Oblast</label><input id="region" name="region" value="<%= f('region') %>"></div>
+          <div class="field"><label for="variety">Odrůda</label><input id="variety" name="variety" value="<%= f('variety') %>"></div>
+          <div class="field"><label for="vintage">Ročník</label><input id="vintage" name="vintage" value="<%= f('vintage') %>" inputmode="numeric"></div>
+          <div class="field"><label for="quality">Přívlastek / kategorie</label><input id="quality" name="quality" value="<%= f('quality') %>" placeholder="pozdní sběr, DOC…"></div>
+          <div class="field"><label for="sweetness">Sladkost</label><input id="sweetness" name="sweetness" value="<%= f('sweetness') %>" list="sweetness-list"><datalist id="sweetness-list"><% ['suché', 'polosuché', 'polosladké', 'sladké', 'brut', 'extra dry', 'dry'].forEach(function (s) { %><option value="<%= s %>"><% }) %></datalist></div>
+        </div>
+      </fieldset>
+      <fieldset class="box">
+        <legend>Parametry</legend>
+        <div class="form-grid">
+          <div class="field"><label for="volume_ml">Objem (ml)</label><input id="volume_ml" name="volume_ml" value="<%= f('volume_ml') %>" inputmode="numeric"></div>
+          <div class="field"><label for="alcohol">Alkohol (% obj.)</label><input id="alcohol" name="alcohol" value="<%= f('alcohol') %>"></div>
+          <div class="field"><label for="residual_sugar">Zbytkový cukr (g/l)</label><input id="residual_sugar" name="residual_sugar" value="<%= f('residual_sugar') %>"></div>
+          <div class="field"><label for="acidity">Kyseliny (g/l)</label><input id="acidity" name="acidity" value="<%= f('acidity') %>"></div>
+          <div class="field"><label for="serving_temp">Teplota podávání</label><input id="serving_temp" name="serving_temp" value="<%= f('serving_temp') %>"></div>
+          <div class="field span-4"><label for="food_pairing">Hodí se k jídlu</label><input id="food_pairing" name="food_pairing" value="<%= f('food_pairing') %>"></div>
+          <div class="field span-4"><label for="short_description">Krátký popis</label><textarea id="short_description" name="short_description" rows="2"><%= f('short_description') %></textarea></div>
+          <div class="field span-4"><label for="description">Popis</label><textarea id="description" name="description" rows="6"><%= f('description') %></textarea><div class="hint">Odstavce oddělte prázdným řádkem.</div></div>
+        </div>
+      </fieldset>
+    </div>
+    <div>
+      <fieldset class="box">
+        <legend>Cena a sklad</legend>
+        <div class="field<%= errors.price ? ' has-error' : '' %>"><label for="price">Cena vč. DPH (Kč)</label><input id="price" name="price" value="<%= money('price') %>" inputmode="decimal"><% if (errors.price) { %><div class="error"><%= errors.price %></div><% } %></div>
+        <div class="field"><label for="old_price">Původní cena (přeškrtnutá)</label><input id="old_price" name="old_price" value="<%= money('old_price') %>" inputmode="decimal"></div>
+        <div class="field"><label for="vat_rate">Sazba DPH</label><select id="vat_rate" name="vat_rate"><% [21, 12, 0].forEach(function (r) { %><option value="<%= r %>"<% if (String(f('vat_rate')) === String(r)) { %> selected<% } %>><%= r %> %</option><% }) %></select></div>
+        <div class="field"><label for="stock">Skladem (ks)</label><input id="stock" name="stock" value="<%= f('stock') %>" inputmode="numeric"><div class="hint">Při zapnuté synchronizaci se přepisuje stavem z POHODY.</div></div>
+        <label class="check"><input type="checkbox" name="active" value="1"<% if (String(f('active')) === '1') { %> checked<% } %>><span>V prodeji</span></label>
+        <label class="check"><input type="checkbox" name="featured" value="1"<% if (String(f('featured')) === '1') { %> checked<% } %>><span>Doporučený na úvodní stránce</span></label>
+      </fieldset>
+      <fieldset class="box">
+        <legend>Fotografie</legend>
+        <% if (product.id) { %><img src="<%= productImage(product) %>" alt="" style="max-height:220px;margin:0 auto 12px"><% } %>
+        <div class="field"><label for="image">Nahrát fotografii</label><input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp"><div class="hint">JPG, PNG nebo WebP do 5 MB, ideálně lahev na průhledném pozadí. Bez fotografie se použije ilustrace.</div></div>
+        <% if (product.image) { %><label class="check"><input type="checkbox" name="remove_image" value="1"><span>Odstranit fotografii</span></label><% } %>
+      </fieldset>
+      <button class="btn btn-wine btn-block" type="submit">Uložit produkt</button>
+    </div>
+  </div>
+</form>
+<%- include('_bottom') %>

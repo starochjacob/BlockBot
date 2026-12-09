@@ -1,0 +1,83 @@
+<%- include('../partials/head') %>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Víno z moravských sklepů a prosecco z Veneta</h1>
+      <p>Vína od rodinných vinařství z Moravy a prosecco DOC a DOCG. Doručíme po celé republice, obvykle do dvou pracovních dnů.</p>
+      <div class="actions">
+        <a class="btn btn-straw" href="/vina">Vybrat víno</a>
+        <% if (loyaltyCfg.enabled) { %><a class="btn btn-ghost" href="/vernostni-program">Jak funguje věrnostní program</a><% } %>
+      </div>
+    </div>
+    <div class="rack" aria-label="Ochutnávka sortimentu">
+      <% heroBottles.forEach(function (p) { %>
+        <a href="/vino/<%= p.slug %>"><img src="<%= productImage(p) %>" alt="<%= p.name %>" width="120" height="318"><span><%= p.variety %></span></a>
+      <% }) %>
+    </div>
+  </div>
+  <div class="hero-foot"></div>
+</section>
+
+<section class="promise" aria-label="Proč nakoupit u nás">
+  <div class="wrap"><ul>
+    <li>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9h16v13H3zM19 13h6l4 5v4h-10z"/><circle cx="9" cy="24" r="2.5"/><circle cx="24" cy="24" r="2.5"/></svg>
+      <span><b>Doprava zdarma od <%= czk(locals.freeFrom || 200000) %></b>Zásilkovna i kurýr PPL, nebo osobní odběr.</span>
+    </li>
+    <li>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 9v14M11 13.5c0-2 2.2-3 5-3s5 1 5 3-2 3-5 3.5-5 1.5-5 3.5 2.2 3 5 3 5-1 5-3"/></svg>
+      <span><b>Body za každý nákup</b>Za každých <%= loyaltyCfg.czkPerPoint %> Kč jeden bod, při další objednávce je uplatníte jako slevu.</span>
+    </li>
+    <li>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10l12-6 12 6v12l-12 6-12-6z"/><path d="M4 10l12 6 12-6M16 16v12"/></svg>
+      <span><b>Lahve v bezpečném balení</b>Každou lahev balíme do kartonové proložky. Rozbitou vyměníme.</span>
+    </li>
+  </ul></div>
+</section>
+
+<% if (featured.length) { %>
+<section class="section wrap" aria-labelledby="doporucujeme">
+  <div class="section-head">
+    <h2 id="doporucujeme">Doporučujeme tento měsíc</h2>
+    <a href="/vina">Celá nabídka</a>
+  </div>
+  <div class="shelf">
+    <% featured.slice(0, 4).forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
+  </div>
+</section>
+<% } %>
+
+<% shelves.forEach(function (s) { if (!s.products.length) return; %>
+<section class="section wrap" aria-labelledby="k-<%= s.category.slug %>">
+  <div class="section-head">
+    <h2 id="k-<%= s.category.slug %>"><%= s.category.name %></h2>
+    <a href="/kategorie/<%= s.category.slug %>">Všechna <%= s.category.name.toLowerCase() %></a>
+  </div>
+  <p class="muted"><%= s.category.description %></p>
+  <div class="shelf">
+    <% s.products.forEach(function (p) { %><%- include('../partials/tile', { p: p }) %><% }) %>
+  </div>
+</section>
+<% }) %>
+
+<% if (loyaltyCfg.enabled) { %>
+<section class="ladder" aria-labelledby="vernost">
+  <div class="wrap">
+    <h2 id="vernost">Čím víc ochutnáte, tím levněji nakupujete</h2>
+    <p>S účtem sbíráte body za každý nákup a s rostoucí celkovou útratou postupujete na vyšší úroveň. Sleva úrovně platí trvale na všechno zboží.</p>
+    <ol class="steps">
+      <% tiers.forEach(function (t) { %>
+        <li class="<%= locals.tier && tier.code === t.code ? 'current' : '' %>">
+          <div class="rung">
+            <span class="pct"><%= t.discountPct %>&nbsp;%</span>
+            <span class="name"><%= t.name %></span>
+            <span class="from"><%= t.minSpent ? 'od útraty ' + czk(t.minSpent) : 'hned po registraci' %><% if (t.pointsMultiplier > 1) { %>, body ×<%= String(t.pointsMultiplier).replace('.', ',') %><% } %></span>
+          </div>
+        </li>
+      <% }) %>
+    </ol>
+    <% if (!user) { %><p style="margin-top:24px"><a class="btn btn-glass" href="/registrace">Založit účet a získat <%= points(loyaltyCfg.signupBonus) %></a></p><% } %>
+  </div>
+</section>
+<% } %>
+<%- include('../partials/foot') %>

@@ -1,0 +1,97 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Napojení na POHODU</h1></div>
+<% if (testResult) { %><div class="flash <%= testResult.ok ? 'ok' : 'err' %>" role="status">Test spojení: <%= testResult.message %></div><% } %>
+
+<div class="cols-3-1">
+  <div>
+    <form method="post" action="/admin/pohoda">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <fieldset class="box">
+        <legend>Režim</legend>
+        <div class="mode-options">
+          <label class="option"><input type="radio" name="mode" value="off"<% if (cfg.mode === 'off') { %> checked<% } %>><span><b>Vypnuto</b><small>Nic se do POHODY neposílá.</small></span><span></span></label>
+          <label class="option"><input type="radio" name="mode" value="mserver"<% if (cfg.mode === 'mserver') { %> checked<% } %>><span><b>Automaticky (mServer)</b><small>Doklady se zapisují hned přes POHODA mServer. Vyžaduje POHODU E1 a vyšší.</small></span><span></span></label>
+          <label class="option"><input type="radio" name="mode" value="file"<% if (cfg.mode === 'file') { %> checked<% } %>><span><b>XML soubor</b><small>Stáhnete XML a v POHODĚ ho naimportujete (Soubor → Datová komunikace → XML import/export).</small></span><span></span></label>
+        </div>
+        <label class="check"><input type="checkbox" name="autoSendOrders" value="1"<% if (cfg.autoSendOrders) { %> checked<% } %>><span>Každou novou objednávku zapsat do <b>Objednávek přijatých</b></span></label>
+        <label class="check"><input type="checkbox" name="autoSendInvoices" value="1"<% if (cfg.autoSendInvoices) { %> checked<% } %>><span>Každou vystavenou fakturu zapsat do <b>Vydaných faktur</b> (propojí se s objednávkou)</span></label>
+        <label class="check"><input type="checkbox" name="useEshopOrderNumber" value="1"<% if (cfg.useEshopOrderNumber) { %> checked<% } %>><span>Použít číslo objednávky z e-shopu i v POHODĚ (chrání před duplicitami při opakování)</span></label>
+        <label class="check"><input type="checkbox" name="reserveStock" value="1"<% if (cfg.reserveStock) { %> checked<% } %>><span>Rezervovat zásoby u objednávek</span></label>
+        <label class="check"><input type="checkbox" name="linkStock" value="1"<% if (cfg.linkStock) { %> checked<% } %>><span>Párovat položky se skladovými kartami podle kódu (faktura pak vyskladní zboží)</span></label>
+      </fieldset>
+      <fieldset class="box">
+        <legend>Sklad</legend>
+        <label class="check"><input type="checkbox" name="stockSync" value="1"<% if (cfg.stockSync) { %> checked<% } %>><span>Pravidelně načítat stav zásob z POHODY do e-shopu</span></label>
+        <label class="check"><input type="checkbox" name="syncPrices" value="1"<% if (cfg.syncPrices) { %> checked<% } %>><span>Přebírat i prodejní ceny z POHODY</span></label>
+        <div class="form-grid">
+          <div class="field"><label for="stockSyncMinutes">Interval (minut)</label><input id="stockSyncMinutes" name="stockSyncMinutes" value="<%= cfg.stockSyncMinutes %>" inputmode="numeric"></div>
+          <div class="field"><label for="store">Sklad v POHODĚ (zkratka)</label><input id="store" name="store" value="<%= cfg.store %>" placeholder="výchozí"></div>
+        </div>
+      </fieldset>
+      <fieldset class="box">
+        <legend>Účetní údaje dokladů</legend>
+        <div class="form-grid">
+          <div class="field"><label for="classificationVAT">Členění DPH</label><input id="classificationVAT" name="classificationVAT" value="<%= cfg.classificationVAT %>"><div class="hint">UD = tuzemské plnění</div></div>
+          <div class="field"><label for="accounting">Předkontace</label><input id="accounting" name="accounting" value="<%= cfg.accounting %>" placeholder="např. 3Fv"></div>
+          <div class="field"><label for="bankAccountIds">Bankovní účet (zkratka)</label><input id="bankAccountIds" name="bankAccountIds" value="<%= cfg.bankAccountIds %>"></div>
+          <div class="field"><label for="centre">Středisko</label><input id="centre" name="centre" value="<%= cfg.centre %>"></div>
+          <div class="field"><label for="encoding">Kódování XML</label><select id="encoding" name="encoding"><option value="windows-1250"<% if (cfg.encoding !== 'utf-8') { %> selected<% } %>>Windows-1250</option><option value="utf-8"<% if (cfg.encoding === 'utf-8') { %> selected<% } %>>UTF-8</option></select></div>
+          <div class="field"><label for="application">Název aplikace</label><input id="application" name="application" value="<%= cfg.application %>"></div>
+        </div>
+      </fieldset>
+      <button class="btn btn-wine" type="submit">Uložit nastavení</button>
+    </form>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Připojení k mServeru</h2>
+      <dl class="kv" style="margin-bottom:12px">
+        <dt>Adresa</dt><dd><%= env.url || '–' %></dd>
+        <dt>Uživatel</dt><dd><%= env.user || '–' %></dd>
+        <dt>Heslo</dt><dd><%= env.hasPassword ? 'nastavené' : '–' %></dd>
+        <dt>IČO jednotky</dt><dd><%= env.ico || '–' %></dd>
+      </dl>
+      <% if (!configured) { %><p class="small">Údaje se nastavují v souboru <code>.env</code> (POHODA_URL, POHODA_USER, POHODA_PASSWORD, POHODA_ICO) – hesla nepatří do databáze.</p><% } %>
+      <div class="actions-row">
+        <form method="post" action="/admin/pohoda/test"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-small" type="submit"<% if (!configured) { %> disabled<% } %>>Otestovat spojení</button></form>
+        <form method="post" action="/admin/pohoda/sklad"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-small" type="submit"<% if (!configured) { %> disabled<% } %>>Načíst sklad teď</button></form>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Ruční import (XML)</h2>
+      <p class="small">Doklady čekající na export: <b><%= counts.waiting_export || 0 %></b></p>
+      <form method="post" action="/admin/pohoda/export"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-glass btn-small" type="submit"<% if (!counts.waiting_export) { %> disabled<% } %>>Stáhnout XML pro POHODU</button></form>
+      <% if (exportsList.length) { %>
+        <p class="small" style="margin:12px 0 4px">Předchozí exporty:</p>
+        <ul class="small" style="margin:0;padding-left:18px"><% exportsList.forEach(function (f) { %><li><a href="/admin/pohoda/export/<%= f %>"><%= f %></a></li><% }) %></ul>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="admin-head" style="margin-bottom:8px"><h2 style="margin:0">Fronta a historie</h2>
+    <div class="filterbar" style="margin:0">
+      <a class="pill" href="/admin/pohoda" aria-current="<%= !filter %>">Vše</a>
+      <% [['pending', 'Čeká'], ['error', 'Chyba'], ['done', 'Hotovo'], ['waiting_export', 'K exportu'], ['exported', 'Exportováno']].forEach(function (s) { %><a class="pill" href="/admin/pohoda?stav=<%= s[0] %>" aria-current="<%= filter === s[0] %>"><%= s[1] %><% if (counts[s[0]]) { %> (<%= counts[s[0]] %>)<% } %></a><% }) %>
+    </div>
+  </div>
+  <table class="table">
+    <thead><tr><th>#</th><th>Co</th><th>Stav</th><th>Pokusy</th><th>Výsledek</th><th>Změněno</th><th></th></tr></thead>
+    <tbody>
+      <% jobs.forEach(function (j) { var res = j.result ? JSON.parse(j.result) : null; %>
+        <tr>
+          <td><a href="/admin/pohoda/uloha/<%= j.id %>"><%= j.id %></a></td>
+          <td><%= j.type === 'order' ? 'Objednávka' : j.type === 'invoice' ? 'Faktura' : 'Načtení skladu' %><% if (j.order_id) { %> <a href="/admin/objednavky/<%= j.order_id %>"><%= j.type === 'invoice' ? j.invoice_number : j.order_number %></a><% } %></td>
+          <td><span class="status <%= j.status === 'done' || j.status === 'exported' ? 'ok' : j.status === 'error' ? 'err' : 'info' %>"><%= { pending: 'čeká', done: 'hotovo', error: 'chyba', waiting_export: 'k exportu', exported: 'exportováno' }[j.status] || j.status %></span></td>
+          <td><%= j.attempts %></td>
+          <td class="small"><%= j.error || (res && res.number ? 'č. ' + res.number : '') %><%= res && res.updated !== undefined ? 'aktualizováno ' + res.updated + ' produktů' : '' %></td>
+          <td class="small nowrap"><%= date(j.updated_at, { time: true }) %></td>
+          <td><% if (j.order_id && (j.status === 'error' || j.status === 'pending')) { %><form method="post" action="/admin/pohoda/uloha/<%= j.id %>/znovu"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkbtn small" type="submit">Znovu</button></form><% } %></td>
+        </tr>
+      <% }) %>
+      <% if (!jobs.length) { %><tr><td colspan="7" class="muted">Zatím nic.</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('_bottom') %>

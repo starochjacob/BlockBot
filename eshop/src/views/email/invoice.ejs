@@ -1,0 +1,6 @@
+<%- include('_top') %>
+<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 12px">Faktura <%= order.invoice_number %></h1>
+<p>Dobrý den <%= order.first_name %>, k objednávce <%= order.number %> jsme vystavili fakturu na <b><%= czk(order.total) %></b>.</p>
+<p><a href="<%= url %>" style="display:inline-block;background:#1f3a2e;color:#ffffff;padding:10px 18px;text-decoration:none">Zobrazit fakturu</a></p>
+<p style="color:#5a6860;font-size:13px">Fakturu si můžete vytisknout nebo uložit jako PDF přímo z prohlížeče.</p>
+<%- include('_bottom') %>

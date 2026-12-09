@@ -1,0 +1,119 @@
+<%- include('_top') %>
+<div class="admin-head">
+  <div>
+    <div class="crumbs"><a href="/admin/objednavky">Objednávky</a></div>
+    <h1>Objednávka <%= order.number %> <span class="status <%= ORDER_STATUSES[order.status].tone %>" style="vertical-align:middle"><%= ORDER_STATUSES[order.status].label %></span></h1>
+  </div>
+  <div class="actions-row">
+    <a class="btn btn-ghost btn-small" href="/objednavka/<%= order.number %>/<%= order.access_token %>" target="_blank">Pohled zákazníka</a>
+    <% if (order.invoice_number) { %><a class="btn btn-ghost btn-small" href="/faktura/<%= order.number %>/<%= order.access_token %>" target="_blank">Faktura <%= order.invoice_number %></a><% } %>
+  </div>
+</div>
+
+<div class="cols-3-1">
+  <div>
+    <div class="panel">
+      <h2>Změnit stav</h2>
+      <% if (order.status === 'cancelled') { %>
+        <p class="muted" style="margin:0">Objednávka je stornovaná.</p>
+      <% } else { %>
+      <div class="actions-row">
+        <form method="post" action="/admin/objednavky/<%= order.id %>/stav">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <select name="status" aria-label="Nový stav" data-confirm-value="cancelled" data-confirm="Opravdu stornovat? Zboží se vrátí na sklad a zákazníkovi se vrátí body.">
+            <% Object.keys(ORDER_STATUSES).forEach(function (k) { %><option value="<%= k %>"<% if (k === order.status) { %> selected<% } %>><%= ORDER_STATUSES[k].label %></option><% }) %>
+          </select>
+          <button class="btn btn-glass btn-small" type="submit">Uložit stav</button>
+        </form>
+        <% if (!order.invoice_number) { %>
+          <form method="post" action="/admin/objednavky/<%= order.id %>/faktura"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-small" type="submit">Vystavit fakturu</button></form>
+        <% } %>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">Zaplacená / Odeslaná: automaticky se vystaví faktura (pokud ještě není). <%= loyaltyCfg.creditOn === 'shipped' ? 'Odeslaná' : 'Vyřízená' %>: zákazníkovi se připíšou body a útrata. Zákazník dostane e-mail při stavu Zaplacená, Odeslaná a Stornovaná.</p>
+      <% } %>
+    </div>
+
+    <div class="panel" style="padding:0">
+      <table class="table">
+        <thead><tr><th>Položka</th><th>Kód</th><th class="r">Počet</th><th class="r">Cena / ks</th><th class="r">Sleva</th><th class="r">Celkem</th></tr></thead>
+        <tbody>
+          <% items.forEach(function (i) { %><tr><td><%= i.name %></td><td class="small nowrap"><%= i.code %></td><td class="r"><%= i.quantity %></td><td class="r num"><%= czk(i.unit_price) %></td><td class="r"><%= i.discount_pct ? i.discount_pct + ' %' : '' %></td><td class="r num"><%= czk(i.line_total) %></td></tr><% }) %>
+          <% if (order.points_discount) { %><tr><td colspan="5">Věrnostní body (<%= order.points_used %>)</td><td class="r num">−<%= czk(order.points_discount) %></td></tr><% } %>
+          <tr><td colspan="5"><%= order.shipping_label %><% if (order.pickup_point) { %> – <%= order.pickup_point %><% } %></td><td class="r num"><%= czk(order.shipping_price) %></td></tr>
+          <tr><td colspan="5"><%= order.payment_label %></td><td class="r num"><%= czk(order.payment_price) %></td></tr>
+          <% if (order.rounding) { %><tr><td colspan="5">Zaokrouhlení</td><td class="r num"><%= czk(order.rounding) %></td></tr><% } %>
+          <tr><th colspan="5">Celkem vč. DPH</th><th class="r num"><%= czk(order.total) %></th></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>POHODA</h2>
+      <% if (pohodaMode === 'off') { %>
+        <p class="muted">Napojení je vypnuté. <a href="/admin/pohoda">Zapnout</a></p>
+      <% } else { %>
+        <dl class="kv" style="margin-bottom:12px">
+          <dt>Objednávka přijatá</dt><dd><%- include('_pohoda-state', { o: { bare: true, pohoda_order_state: order.pohoda_order_state, pohoda_order_number: order.pohoda_order_number } }) %></dd>
+          <dt>Faktura vydaná</dt><dd><%- include('_pohoda-state', { o: { bare: true, pohoda_invoice_state: order.pohoda_invoice_state, pohoda_invoice_number: order.pohoda_invoice_number } }) %></dd>
+        </dl>
+        <div class="actions-row">
+          <form method="post" action="/admin/objednavky/<%= order.id %>/pohoda"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="type" value="order"><button class="btn btn-ghost btn-small" type="submit">Poslat objednávku do POHODY</button></form>
+          <% if (order.invoice_number) { %><form method="post" action="/admin/objednavky/<%= order.id %>/pohoda"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="type" value="invoice"><button class="btn btn-ghost btn-small" type="submit">Poslat fakturu do POHODY</button></form><% } %>
+        </div>
+        <% if (jobs.length) { %>
+          <table class="table" style="margin-top:12px">
+            <thead><tr><th>Úloha</th><th>Stav</th><th>Pokusy</th><th>Výsledek</th><th></th></tr></thead>
+            <tbody>
+              <% jobs.forEach(function (j) { %>
+                <tr>
+                  <td><a href="/admin/pohoda/uloha/<%= j.id %>">#<%= j.id %> <%= j.type === 'order' ? 'objednávka' : 'faktura' %></a></td>
+                  <td><span class="status <%= j.status === 'done' || j.status === 'exported' ? 'ok' : j.status === 'error' ? 'err' : 'info' %>"><%= { pending: 'čeká', done: 'hotovo', error: 'chyba', waiting_export: 'k exportu', exported: 'exportováno' }[j.status] || j.status %></span></td>
+                  <td><%= j.attempts %></td>
+                  <td class="small"><%= j.error || '' %></td>
+                  <td><% if (j.status === 'error' || j.status === 'pending') { %><form method="post" action="/admin/pohoda/uloha/<%= j.id %>/znovu"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="order"><input type="hidden" name="order_id" value="<%= order.id %>"><button class="linkbtn small" type="submit">Zkusit znovu</button></form><% } %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } %>
+      <% } %>
+    </div>
+
+    <div class="panel">
+      <h2>Historie</h2>
+      <ul class="timeline">
+        <% events.slice().reverse().forEach(function (e) { %><li><time><%= date(e.created_at, { time: true }) %></time><span><%= e.message %></span></li><% }) %>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Zákazník</h2>
+      <p style="margin:0 0 8px"><b><%= order.first_name %> <%= order.last_name %></b><% if (order.company) { %><br><%= order.company %><% } %><br><a href="mailto:<%= order.email %>"><%= order.email %></a><br><%= order.phone %></p>
+      <p class="small" style="margin:0 0 8px"><%= order.street %><br><%= order.zip %> <%= order.city %>, <%= order.country %><% if (order.ico) { %><br>IČO <%= order.ico %><% } %><% if (order.dic) { %>, DIČ <%= order.dic %><% } %></p>
+      <% if (!order.ship_same) { %><p class="small" style="margin:0 0 8px"><b>Doručit na:</b><br><%= order.ship_name %><% if (order.ship_company) { %>, <%= order.ship_company %><% } %><br><%= order.ship_street %><br><%= order.ship_zip %> <%= order.ship_city %></p><% } %>
+      <% if (customer) { %><p class="small" style="margin:0"><a href="/admin/zakaznici/<%= customer.id %>">Účet zákazníka</a> · <%= points(customer.points) %></p><% } else { %><p class="small muted" style="margin:0">Nákup bez registrace</p><% } %>
+    </div>
+    <div class="panel">
+      <h2>Věrnost</h2>
+      <dl class="kv">
+        <dt>Úroveň</dt><dd><%= order.tier_code || '–' %><% if (order.tier_discount_pct) { %> (<%= order.tier_discount_pct %> %)<% } %></dd>
+        <dt>Sleva úrovně</dt><dd><%= czk(order.tier_discount) %></dd>
+        <dt>Uplatněné body</dt><dd><%= order.points_used %></dd>
+        <dt>Body za nákup</dt><dd><%= order.points_earned %> <%= order.points_credited ? '(připsáno)' : order.user_id ? '(čeká)' : '' %></dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <h2>Poznámky</h2>
+      <% if (order.note) { %><p class="small"><b>Od zákazníka:</b> <%= order.note %></p><% } %>
+      <form method="post" action="/admin/objednavky/<%= order.id %>/poznamka">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="label" for="internal_note">Interní poznámka</label>
+        <textarea id="internal_note" name="internal_note"><%= order.internal_note %></textarea>
+        <button class="btn btn-ghost btn-small" type="submit" style="margin-top:8px">Uložit poznámku</button>
+      </form>
+    </div>
+  </div>
+</div>
+<%- include('_bottom') %>

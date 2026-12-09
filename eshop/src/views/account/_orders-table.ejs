@@ -1,0 +1,14 @@
+<table class="table">
+  <thead><tr><th>Číslo</th><th>Datum</th><th>Stav</th><th class="r">Celkem</th><th>Doklady</th></tr></thead>
+  <tbody>
+    <% list.forEach(function (o) { %>
+      <tr>
+        <td><a href="/objednavka/<%= o.number %>/<%= o.access_token %>"><%= o.number %></a></td>
+        <td><%= date(o.created_at) %></td>
+        <td><span class="status <%= ORDER_STATUSES[o.status].tone %>"><%= ORDER_STATUSES[o.status].customer %></span></td>
+        <td class="r num"><%= czk(o.total) %></td>
+        <td><% if (o.invoice_number) { %><a href="/faktura/<%= o.number %>/<%= o.access_token %>">Faktura <%= o.invoice_number %></a><% } else { %><span class="muted">–</span><% } %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faktura <%= order.invoice_number %> | <%= shop.name %></title>
+<link rel="stylesheet" href="/static/css/fonts.css">
+<link rel="stylesheet" href="/static/css/invoice.css">
+</head>
+<body>
+<div class="toolbar noprint">
+  <a href="/objednavka/<%= order.number %>/<%= order.access_token %>">Zpět na objednávku</a>
+  <button type="button" data-print>Vytisknout nebo uložit jako PDF</button>
+</div>
+<article class="doc">
+  <header>
+    <div>
+      <div class="brand"><%= shop.name %></div>
+    </div>
+    <div class="title">
+      <h1>Faktura<%= order.vat_payer ? ' – daňový doklad' : '' %></h1>
+      <div class="no">č. <%= order.invoice_number %></div>
+    </div>
+  </header>
+
+  <section class="parties">
+    <div>
+      <h2>Dodavatel</h2>
+      <p><b><%= shop.companyName %></b><br><%= shop.street %><br><%= shop.zip %> <%= shop.city %><br><%= shop.country %></p>
+      <p><% if (shop.ico) { %>IČO: <%= shop.ico %><br><% } %><% if (shop.dic && order.vat_payer) { %>DIČ: <%= shop.dic %><br><% } %><% if (!order.vat_payer) { %>Neplátce DPH<br><% } %><% if (shop.registry) { %><span class="small"><%= shop.registry %></span><% } %></p>
+    </div>
+    <div>
+      <h2>Odběratel</h2>
+      <p><b><%= order.company || (order.first_name + ' ' + order.last_name) %></b><% if (order.company) { %><br><%= order.first_name %> <%= order.last_name %><% } %><br><%= order.street %><br><%= order.zip %> <%= order.city %><br><%= order.country === 'SK' ? 'Slovensko' : 'Česká republika' %></p>
+      <p><% if (order.ico) { %>IČO: <%= order.ico %><br><% } %><% if (order.dic) { %>DIČ: <%= order.dic %><% } %></p>
+    </div>
+  </section>
+
+  <section class="meta">
+    <dl>
+      <dt>Datum vystavení</dt><dd><%= date(order.invoice_date) %></dd>
+      <% if (order.vat_payer) { %><dt>Datum zdanitelného plnění</dt><dd><%= date(order.invoice_tax_date) %></dd><% } %>
+      <dt>Datum splatnosti</dt><dd><%= date(order.invoice_due_date) %></dd>
+    </dl>
+    <dl>
+      <dt>Způsob úhrady</dt><dd><%= order.payment_label %></dd>
+      <dt>Variabilní symbol</dt><dd><%= order.variable_symbol %></dd>
+      <% if (shop.bankAccount) { %><dt>Bankovní účet</dt><dd><%= shop.bankAccount %></dd><% } %>
+      <dt>Objednávka</dt><dd><%= order.number %> ze dne <%= date(order.created_at) %></dd>
+    </dl>
+  </section>
+
+  <table class="items">
+    <thead><tr><th>Položka</th><th class="r">Množství</th><th class="r">Cena za ks</th><th class="r">Sleva</th><% if (order.vat_payer) { %><th class="r">DPH</th><% } %><th class="r">Celkem</th></tr></thead>
+    <tbody>
+      <% items.forEach(function (i) { %>
+        <tr><td><%= i.name %><div class="small"><%= i.code %></div></td><td class="r"><%= i.quantity %> ks</td><td class="r"><%= czk(i.unit_price, { decimals: true }) %></td><td class="r"><%= i.discount_pct ? i.discount_pct + ' %' : '' %></td><% if (order.vat_payer) { %><td class="r"><%= i.vat_rate %> %</td><% } %><td class="r"><%= czk(i.line_total, { decimals: true }) %></td></tr>
+      <% }) %>
+      <% if (order.points_discount) { %><tr><td>Sleva za věrnostní body (<%= order.points_used %>)</td><td class="r">1</td><td class="r">−<%= czk(order.points_discount, { decimals: true }) %></td><td></td><% if (order.vat_payer) { %><td class="r">21 %</td><% } %><td class="r">−<%= czk(order.points_discount, { decimals: true }) %></td></tr><% } %>
+      <tr><td>Doprava: <%= order.shipping_label %></td><td class="r">1</td><td class="r"><%= czk(order.shipping_price, { decimals: true }) %></td><td></td><% if (order.vat_payer) { %><td class="r">21 %</td><% } %><td class="r"><%= czk(order.shipping_price, { decimals: true }) %></td></tr>
+      <% if (order.payment_price) { %><tr><td>Platba: <%= order.payment_label %></td><td class="r">1</td><td class="r"><%= czk(order.payment_price, { decimals: true }) %></td><td></td><% if (order.vat_payer) { %><td class="r">21 %</td><% } %><td class="r"><%= czk(order.payment_price, { decimals: true }) %></td></tr><% } %>
+    </tbody>
+  </table>
+
+  <section class="totals">
+    <% if (vat) { %>
+      <table class="vat">
+        <thead><tr><th>Sazba</th><th class="r">Základ</th><th class="r">DPH</th><th class="r">Celkem</th></tr></thead>
+        <tbody>
+          <% vat.forEach(function (v) { %><tr><td><%= v.rate %> %</td><td class="r"><%= czk(v.base, { decimals: true }) %></td><td class="r"><%= czk(v.vat, { decimals: true }) %></td><td class="r"><%= czk(v.gross, { decimals: true }) %></td></tr><% }) %>
+        </tbody>
+      </table>
+    <% } else { %><div></div><% } %>
+    <dl class="sum">
+      <% if (order.rounding) { %><dt>Zaokrouhlení</dt><dd><%= czk(order.rounding, { decimals: true }) %></dd><% } %>
+      <dt class="grand">Celkem k úhradě</dt><dd class="grand"><%= czk(order.total, { decimals: true }) %></dd>
+      <% if (order.paid_at || order.payment_method !== 'prevod') { %><dt></dt><dd class="paid"><%= order.paid_at ? 'Uhrazeno ' + date(order.paid_at) : (order.payment_method === 'dobirka' ? 'Hradí se dobírkou' : 'Hradí se při převzetí') %></dd><% } %>
+    </dl>
+  </section>
+  <footer>Vystavil e-shop <%= shop.name %> · <%= shop.email %> · <%= shop.phone %></footer>
+</article>
+<script src="/static/js/shop.js" defer></script>
+</body>
+</html>

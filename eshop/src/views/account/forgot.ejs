@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="auth">
+    <h1>Zapomenuté heslo</h1>
+    <% if (sent) { %>
+      <p>Pokud u nás účet s tímto e-mailem existuje, poslali jsme na něj odkaz pro nastavení nového hesla. Odkaz platí hodinu.</p>
+      <p><a href="/prihlaseni">Zpět na přihlášení</a></p>
+    <% } else { %>
+      <p>Zadejte e-mail, se kterým jste se registrovali. Pošleme vám odkaz pro nastavení nového hesla.</p>
+      <form method="post" action="/zapomenute-heslo">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="email">E-mail</label><input id="email" type="email" name="email" autocomplete="email" required></div>
+        <button class="btn btn-glass btn-block" type="submit">Poslat odkaz</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

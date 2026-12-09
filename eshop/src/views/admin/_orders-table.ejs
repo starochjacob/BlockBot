@@ -1,0 +1,16 @@
+<table class="table">
+  <thead><tr><th>Číslo</th><th>Vytvořeno</th><th>Zákazník</th><th>Doprava / platba</th><th>Stav</th><th>POHODA</th><th class="r">Celkem</th></tr></thead>
+  <tbody>
+    <% list.forEach(function (o) { %>
+      <tr>
+        <td><a href="/admin/objednavky/<%= o.id %>"><b><%= o.number %></b></a><% if (o.invoice_number) { %><div class="muted small">FV <%= o.invoice_number %></div><% } %></td>
+        <td class="nowrap"><%= date(o.created_at, { time: true }) %></td>
+        <td><%= o.first_name %> <%= o.last_name %><% if (o.company) { %><div class="muted small"><%= o.company %></div><% } %><% if (o.user_id) { %><div class="muted small">s účtem</div><% } %></td>
+        <td class="small"><%= o.shipping_label %><br><span class="muted"><%= o.payment_label %></span></td>
+        <td><span class="status <%= ORDER_STATUSES[o.status].tone %>"><%= ORDER_STATUSES[o.status].label %></span></td>
+        <td class="small"><%- include('_pohoda-state', { o: o }) %></td>
+        <td class="r num nowrap"><b><%= czk(o.total) %></b></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

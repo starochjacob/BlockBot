@@ -1,0 +1,22 @@
+<%- include('_top') %>
+<div class="admin-head"><h1>Zákazníci</h1></div>
+<div class="filterbar"><form method="get"><input type="search" name="q" value="<%= q %>" placeholder="E-mail, jméno, firma"></form></div>
+<div class="panel" style="padding:0">
+<table class="table">
+  <thead><tr><th>Zákazník</th><th>Registrace</th><th>Úroveň</th><th class="r">Útrata</th><th class="r">Body</th><th class="r">Objednávky</th></tr></thead>
+  <tbody>
+    <% customers.forEach(function (c) { %>
+      <tr>
+        <td><a href="/admin/zakaznici/<%= c.id %>"><b><%= (c.first_name + ' ' + c.last_name).trim() || c.email %></b></a><div class="muted small"><%= c.email %></div></td>
+        <td class="small"><%= date(c.created_at) %></td>
+        <td><%= c.tier ? c.tier.name : '' %><% if (c.tier_override) { %> <span class="muted small">(ručně)</span><% } %></td>
+        <td class="r num"><%= czk(c.total_spent) %></td>
+        <td class="r num"><%= c.points %></td>
+        <td class="r"><%= c.order_count %></td>
+      </tr>
+    <% }) %>
+    <% if (!customers.length) { %><tr><td colspan="6" class="muted">Zatím žádní registrovaní zákazníci.</td></tr><% } %>
+  </tbody>
+</table>
+</div>
+<%- include('_bottom') %>

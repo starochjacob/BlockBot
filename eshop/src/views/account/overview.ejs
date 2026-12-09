@@ -1,0 +1,32 @@
+<%- include('../partials/head') %>
+<div class="wrap account">
+  <%- include('_nav') %>
+  <div>
+    <h1>Dobrý den, <%= user.first_name || 'vítejte' %></h1>
+    <% if (loyaltyCfg.enabled) { %>
+    <div class="tiercard">
+      <div>
+        <span class="small">Věrnostní úroveň</span>
+        <div class="tiername"><%= overview.current.name %><% if (overview.current.discountPct) { %> <span class="small">– sleva <%= overview.current.discountPct %>&nbsp;% na vše</span><% } %></div>
+        <% if (overview.next) { %>
+          <div class="progress" style="margin-top:16px"><span style="width:<%= overview.progress %>%"></span></div>
+          <p>Nakoupeno za <%= czk(overview.spent) %>. Do úrovně <b><%= overview.next.name %></b> se slevou <%= overview.next.discountPct %>&nbsp;% zbývá <%= czk(overview.remaining) %>.</p>
+        <% } else { %><p>Máte nejvyšší úroveň.</p><% } %>
+      </div>
+      <div class="balance">
+        <span class="small">Body k uplatnění</span>
+        <b><%= overview.points %></b>
+        <span class="small">= <%= czk(overview.pointsValue) %></span>
+        <% if (pendingPoints) { %><p>+ <%= points(pendingPoints) %> čeká na připsání</p><% } %>
+      </div>
+    </div>
+    <% } %>
+    <div class="section-head"><h2>Poslední objednávky</h2><a href="/ucet/objednavky">Všechny objednávky</a></div>
+    <% if (recent.length) { %>
+      <%- include('_orders-table', { list: recent }) %>
+    <% } else { %>
+      <p>Zatím jste u nás nenakupovali. <a href="/vina">Vyberte si víno</a>.</p>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,25 @@
+<%- include('_top') %>
+<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 12px">Děkujeme za objednávku <%= order.number %></h1>
+<p>Dobrý den <%= order.first_name %>, objednávku jsme přijali. Jakmile ji odešleme, dáme vám vědět.</p>
+<table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px;margin:16px 0">
+<% items.forEach(function (i) { %>
+<tr><td style="border-bottom:1px solid #e3e7e0"><%= i.quantity %>× <%= i.name %></td><td align="right" style="border-bottom:1px solid #e3e7e0;white-space:nowrap"><%= czk(i.line_total) %></td></tr>
+<% }) %>
+<% if (order.points_discount) { %><tr><td style="border-bottom:1px solid #e3e7e0">Uplatněné body (<%= order.points_used %>)</td><td align="right" style="border-bottom:1px solid #e3e7e0">−<%= czk(order.points_discount) %></td></tr><% } %>
+<tr><td style="border-bottom:1px solid #e3e7e0"><%= order.shipping_label %><% if (order.pickup_point) { %><br><span style="color:#5a6860"><%= order.pickup_point %></span><% } %></td><td align="right" style="border-bottom:1px solid #e3e7e0"><%= order.shipping_price ? czk(order.shipping_price) : 'zdarma' %></td></tr>
+<tr><td style="border-bottom:1px solid #e3e7e0"><%= order.payment_label %></td><td align="right" style="border-bottom:1px solid #e3e7e0"><%= order.payment_price ? czk(order.payment_price) : 'zdarma' %></td></tr>
+<% if (order.rounding) { %><tr><td>Zaokrouhlení</td><td align="right"><%= czk(order.rounding) %></td></tr><% } %>
+<tr><td style="font-weight:bold;font-size:16px">Celkem vč. DPH</td><td align="right" style="font-weight:bold;font-size:16px"><%= czk(order.total) %></td></tr>
+</table>
+<% if (order.payment_method === 'prevod') { %>
+<div style="background:#f4ecd2;padding:16px;margin:16px 0">
+<b>Platba převodem</b><br>
+Číslo účtu: <b><%= shop.bankAccount || shop.iban %></b><br>
+Částka: <b><%= czk(order.total) %></b><br>
+Variabilní symbol: <b><%= order.variable_symbol %></b>
+<% if (qrCid) { %><br><img src="cid:<%= qrCid %>" width="180" height="180" alt="QR platba" style="margin-top:10px"><% } %>
+</div>
+<% } %>
+<% if (order.points_earned && order.user_id) { %><p>Po doručení vám připíšeme <b><%= points(order.points_earned) %></b>.</p><% } %>
+<p><a href="<%= url %>" style="color:#7a1f2b">Zobrazit objednávku</a></p>
+<%- include('_bottom') %>

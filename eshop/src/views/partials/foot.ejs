@@ -1,0 +1,53 @@
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h3><%= shop.name %></h3>
+        <p><%= shop.companyName %><br><%= shop.street %>, <%= shop.zip %> <%= shop.city %><% if (shop.ico) { %><br>IČO <%= shop.ico %><% if (shop.dic) { %>, DIČ <%= shop.dic %><% } %><% } %></p>
+        <p><a href="mailto:<%= shop.email %>"><%= shop.email %></a><br><%= shop.phone %></p>
+      </div>
+      <div>
+        <h3>Nákup</h3>
+        <ul>
+          <li><a href="/doprava-a-platba">Doprava a platba</a></li>
+          <li><a href="/vernostni-program">Věrnostní program</a></li>
+          <li><a href="/kontakt">Kontakt a osobní odběr</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Víno</h3>
+        <ul>
+          <% categories.forEach(function (c) { %><li><a href="/kategorie/<%= c.slug %>"><%= c.name %></a></li><% }) %>
+        </ul>
+      </div>
+      <div>
+        <h3>Podmínky</h3>
+        <ul>
+          <li><a href="/obchodni-podminky">Obchodní podmínky</a></li>
+          <li><a href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="legal">
+      <span>Alkoholické nápoje prodáváme pouze osobám starším 18 let. Pijte zodpovědně.</span>
+      <span>© <%= new Date().getFullYear() %> <%= shop.companyName %></span>
+    </div>
+  </div>
+</footer>
+<% if (!ageConfirmed && !['/obchodni-podminky', '/ochrana-osobnich-udaju', '/kontakt'].includes(path) && !path.startsWith('/admin')) { %>
+<div class="agegate" role="dialog" aria-modal="true" aria-labelledby="agegate-title">
+  <div class="box">
+    <h2 id="agegate-title">Je vám 18 let?</h2>
+    <p>Na tomto webu prodáváme víno a další alkoholické nápoje. Vstup je možný jen pro osoby starší 18 let.</p>
+    <form class="actions" method="post" action="/overeni-veku">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="back" value="<%= path %>">
+      <button class="btn btn-glass btn-block" type="submit" autofocus>Ano, je mi 18 let</button>
+      <span class="no">Pokud vám 18 let není, web prosím opusťte.</span>
+    </form>
+  </div>
+</div>
+<% } %>
+</body>
+</html>

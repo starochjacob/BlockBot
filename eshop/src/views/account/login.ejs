@@ -1,0 +1,16 @@
+<%- include('../partials/head') %>
+<div class="wrap">
+  <div class="auth">
+    <h1>Přihlášení</h1>
+    <% if (error) { %><div class="flash err" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/prihlaseni">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="email">E-mail</label><input id="email" type="email" name="email" value="<%= values.email || '' %>" autocomplete="email" required autofocus></div>
+      <div class="field"><label for="password">Heslo</label><input id="password" type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn btn-glass btn-block" type="submit">Přihlásit se</button>
+    </form>
+    <p class="alt"><a href="/zapomenute-heslo">Zapomněli jste heslo?</a></p>
+    <p class="alt">Ještě nemáte účet? <a href="/registrace">Zaregistrujte se</a> a sbírejte body za každý nákup.</p>
+  </div>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,66 @@
+<%- include('../partials/head') %>
+<div class="wrap" style="max-width:900px">
+  <div class="page-head">
+    <% if (justPlaced) { %>
+      <h1>Děkujeme, objednávka <%= order.number %> je přijatá</h1>
+      <p>Potvrzení jsme poslali na <b><%= order.email %></b>. O odeslání vás budeme informovat e-mailem.</p>
+    <% } else { %>
+      <div class="crumbs"><% if (user) { %><a href="/ucet/objednavky">Moje objednávky</a> / <% } %>Objednávka</div>
+      <h1>Objednávka <%= order.number %></h1>
+      <p>Vytvořena <%= date(order.created_at, { time: true }) %>. Stav: <span class="status <%= ORDER_STATUSES[order.status].tone %>"><%= ORDER_STATUSES[order.status].customer %></span></p>
+    <% } %>
+  </div>
+
+  <% if (order.payment_method === 'prevod' && !order.paid_at && order.status !== 'cancelled') { %>
+    <section class="payinfo" aria-labelledby="platba">
+      <div>
+        <h2 id="platba" style="font-size:var(--fs-lg)">Zaplaťte převodem</h2>
+        <dl>
+          <dt>Číslo účtu</dt><dd><%= shop.bankAccount || shop.iban || 'doplníme v potvrzení e-mailem' %></dd>
+          <% if (shop.iban && shop.bankAccount) { %><dt>IBAN</dt><dd><%= shop.iban %></dd><% } %>
+          <dt>Částka</dt><dd><%= czk(order.total) %></dd>
+          <dt>Variabilní symbol</dt><dd><%= order.variable_symbol %></dd>
+        </dl>
+        <p class="small muted" style="margin:12px 0 0">Objednávku odešleme, jakmile platba dorazí na účet (obvykle do 1 pracovního dne).</p>
+      </div>
+      <% if (qrSvg) { %><div class="qr" aria-label="QR kód pro platbu"><%- qrSvg %><p class="small muted" style="text-align:center;margin:4px 0 0">Naskenujte v bankovní aplikaci</p></div><% } %>
+    </section>
+  <% } else if (order.payment_method === 'dobirka' && order.status !== 'cancelled') { %>
+    <div class="notice">Zaplatíte při převzetí: <b><%= czk(order.total) %></b>.</div>
+  <% } %>
+
+  <table class="table" style="margin-top:24px">
+    <thead><tr><th>Víno</th><th class="r">Počet</th><th class="r">Cena / ks</th><th class="r">Celkem</th></tr></thead>
+    <tbody>
+      <% items.forEach(function (i) { %>
+        <tr><td><%= i.name %><% if (i.discount_pct) { %> <span class="muted small">(sleva <%= i.discount_pct %>&nbsp;%)</span><% } %></td><td class="r"><%= i.quantity %></td><td class="r num"><%= czk(i.unit_price) %></td><td class="r num"><%= czk(i.line_total) %></td></tr>
+      <% }) %>
+      <% if (order.points_discount) { %><tr><td>Uplatněné body (<%= order.points_used %>)</td><td></td><td></td><td class="r num">−<%= czk(order.points_discount) %></td></tr><% } %>
+      <tr><td><%= order.shipping_label %><% if (order.pickup_point) { %><div class="muted small"><%= order.pickup_point %></div><% } %></td><td></td><td></td><td class="r num"><%= order.shipping_price ? czk(order.shipping_price) : 'zdarma' %></td></tr>
+      <tr><td><%= order.payment_label %></td><td></td><td></td><td class="r num"><%= order.payment_price ? czk(order.payment_price) : 'zdarma' %></td></tr>
+      <% if (order.rounding) { %><tr><td>Zaokrouhlení</td><td></td><td></td><td class="r num"><%= czk(order.rounding) %></td></tr><% } %>
+      <tr><th colspan="3">Celkem vč. DPH</th><th class="r num"><%= czk(order.total) %></th></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2" style="margin-top:24px">
+    <div>
+      <h3>Fakturační údaje</h3>
+      <p><%= order.first_name %> <%= order.last_name %><% if (order.company) { %><br><%= order.company %><% } %><br><%= order.street %><br><%= order.zip %> <%= order.city %><% if (order.ico) { %><br>IČO <%= order.ico %><% } %><% if (order.dic) { %>, DIČ <%= order.dic %><% } %></p>
+    </div>
+    <div>
+      <h3>Doručení</h3>
+      <p><% if (order.pickup_point) { %><%= order.pickup_point %><% } else if (order.shipping_method === 'osobni') { %><%= shop.pickupAddress %><% } else if (!order.ship_same) { %><%= order.ship_name %><% if (order.ship_company) { %><br><%= order.ship_company %><% } %><br><%= order.ship_street %><br><%= order.ship_zip %> <%= order.ship_city %><% } else { %>Na fakturační adresu<% } %></p>
+    </div>
+  </div>
+
+  <% if (order.user_id && order.points_earned) { %>
+    <p class="earn" style="margin-top:8px"><%= order.points_credited ? 'Za objednávku jsme připsali' : 'Po doručení připíšeme' %> <b><%= points(order.points_earned) %></b>.</p>
+  <% } else if (!order.user_id && justPlaced && loyaltyCfg.enabled) { %>
+    <div class="notice">Příště nakupujte s <a href="/registrace">účtem</a>: za každých <%= loyaltyCfg.czkPerPoint %> Kč získáte bod a s rostoucí útratou trvalou slevu.</div>
+  <% } %>
+  <% if (order.invoice_number) { %>
+    <p style="margin-top:16px"><a class="btn btn-ghost" href="/faktura/<%= order.number %>/<%= order.access_token %>">Zobrazit fakturu <%= order.invoice_number %></a></p>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

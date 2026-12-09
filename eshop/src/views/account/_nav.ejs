@@ -1,0 +1,8 @@
+<nav aria-label="Můj účet">
+  <ul>
+    <% [['/ucet', 'Přehled'], ['/ucet/objednavky', 'Objednávky'], ['/ucet/body', 'Věrnostní body'], ['/ucet/udaje', 'Osobní údaje'], ['/ucet/heslo', 'Heslo']].forEach(function (l) { %>
+      <li><a href="<%= l[0] %>"<% if (path === l[0]) { %> aria-current="page"<% } %>><%= l[1] %></a></li>
+    <% }) %>
+  </ul>
+  <form method="post" action="/odhlaseni"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkbtn" type="submit">Odhlásit se</button></form>
+</nav>

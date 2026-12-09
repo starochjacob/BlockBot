@@ -1,0 +1,11 @@
+<%- include('_top') %>
+<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 12px">Objednávka <%= order.number %>: <%= ORDER_STATUSES[status].customer.toLowerCase() %></h1>
+<% if (status === 'paid') { %>
+<p>Dobrý den <%= order.first_name %>, platba dorazila. Děkujeme! Objednávku teď chystáme k odeslání.</p>
+<% } else if (status === 'shipped') { %>
+<p>Dobrý den <%= order.first_name %>, objednávka je na cestě (<%= order.shipping_label %>). <% if (order.payment_method === 'dobirka') { %>Při převzetí zaplatíte <b><%= czk(order.total) %></b>.<% } %></p>
+<% } else if (status === 'cancelled') { %>
+<p>Dobrý den <%= order.first_name %>, objednávka byla stornována.<% if (order.points_used) { %> Použité body (<%= order.points_used %>) jsme vám vrátili na účet.<% } %> Pokud jste už platili, peníze vrátíme na účet, ze kterého platba přišla.</p>
+<% } %>
+<p><a href="<%= url %>" style="color:#7a1f2b">Zobrazit objednávku</a></p>
+<%- include('_bottom') %>

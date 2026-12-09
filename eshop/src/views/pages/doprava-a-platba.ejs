@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<div class="wrap prose">
+  <h1>Doprava a platba</h1>
+  <p>Objednávky odesíláme obvykle do 24 hodin od zaplacení. Lahve balíme do kartonových proložek; pokud by přesto některá dorazila rozbitá, vyfoťte ji a pošleme novou.</p>
+  <h2>Doprava</h2>
+  <table class="table">
+    <thead><tr><th>Způsob</th><th class="r">Cena</th></tr></thead>
+    <tbody>
+      <% shipping.methods.filter(function (m) { return m.active; }).forEach(function (m) { %>
+        <tr><td><b><%= m.label %></b><div class="muted small"><%= m.description %></div></td><td class="r"><%= m.price ? czk(m.price) : 'zdarma' %><% if (m.freeEligible) { %><div class="muted small">zdarma od <%= czk(shipping.freeFrom) %></div><% } %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <h2>Platba</h2>
+  <table class="table">
+    <thead><tr><th>Způsob</th><th class="r">Cena</th></tr></thead>
+    <tbody>
+      <% payment.methods.filter(function (m) { return m.active; }).forEach(function (m) { %>
+        <tr><td><b><%= m.label %></b><div class="muted small"><%= m.description %></div></td><td class="r"><%= m.price ? czk(m.price) : 'zdarma' %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <h2>Převzetí zásilky a věk</h2>
+  <p>Alkoholické nápoje smíme prodat jen osobám starším 18 let. Dopravce může při předání zásilky požádat o doklad totožnosti.</p>
+</div>
+<%- include('../partials/foot') %>
