@@ -34,7 +34,7 @@
           </div>
         </div>
         <details<% if (values.company || values.ico || errors.ico || errors.dic) { %> open<% } %>>
-          <summary class="label" style="cursor:pointer">Nakupuji na firmu</summary>
+          <summary class="label" style="cursor:pointer">Nakupuji na firmu (IČO, DIČ)</summary>
           <div class="grid-3" style="margin-top:12px">
             <%- include('../partials/field', { name: 'company', label: 'Název firmy', optional: true, autocomplete: 'organization' }) %>
             <%- include('../partials/field', { name: 'ico', label: 'IČO', optional: true, inputmode: 'numeric' }) %>

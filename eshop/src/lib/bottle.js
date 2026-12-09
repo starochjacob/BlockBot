@@ -1,5 +1,5 @@
-// Generované ilustrace lahví (SVG) pro produkty bez vlastní fotografie.
-// Tvar a barva skla odpovídá typu vína, etiketa nese odrůdu, ročník a vinařství.
+// Zástupný obrázek (SVG) pro produkty bez vlastní fotografie: světlá silueta lahve
+// ve tvaru podle typu vína. Na webu se nahradí fotkou nahranou v administraci.
 
 const SHAPES = {
   // Bordeaux – rovná ramena (červená vína)
@@ -36,12 +36,8 @@ const SHAPES = {
   },
 };
 
-const STYLE = {
-  red: { shape: 'bordeaux', glass: ['#121a15', '#2a3a2f'], liquid: null, capsule: '#6e1a28', accents: ['#7a1f2b', '#4f1420', '#8c3a2a'] },
-  white: { shape: 'flute', glass: ['#6f8a4c', '#b9c98f'], liquid: null, capsule: '#c9a646', accents: ['#8a7a2a', '#4f6b3a', '#b38b2d'] },
-  rose: { shape: 'burgundy', glass: ['#d9d9cf', '#f4f2ec'], liquid: ['#d9798a', '#f2b3bc'], capsule: '#d8c7c2', accents: ['#b8506a', '#9a4256', '#c46a5a'] },
-  sparkling: { shape: 'sparkling', glass: ['#1f3a2e', '#3f6b52'], liquid: null, capsule: '#c9a646', accents: ['#1f3a2e', '#7a6420', '#2f5a6a'] },
-};
+// Tvar lahve podle typu vína
+const SHAPE_OF = { red: 'bordeaux', white: 'flute', rose: 'burgundy', sparkling: 'sparkling' };
 
 const esc = (s) =>
   String(s ?? '')
@@ -50,85 +46,30 @@ const esc = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-function hash(s) {
-  let h = 0;
-  for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h;
-}
-
-// Rozdělí název na nejvýše 2 řádky podle délky.
-function wrap(text, maxChars) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
-  const lines = [];
-  let line = '';
-  for (const w of words) {
-    if (!line) line = w;
-    else if ((line + ' ' + w).length <= maxChars) line += ' ' + w;
-    else {
-      lines.push(line);
-      line = w;
-    }
-  }
-  if (line) lines.push(line);
-  if (lines.length > 2) return [lines[0], lines.slice(1).join(' ')];
-  return lines;
-}
-
+// Neutrální silueta lahve: zástupný obrázek, dokud v administraci nenahrajete fotografii.
 function svg(product) {
-  const style = STYLE[product.wine_type] || STYLE.white;
-  const shape = SHAPES[style.shape];
-  const accent = style.accents[hash(product.code || product.name) % style.accents.length];
-  const id = `b${product.id || hash(product.name)}`;
+  const shape = SHAPES[SHAPE_OF[product.wine_type]] || SHAPES.flute;
+  const id = `b${Number(product.id) || 0}`;
   const { x, y, w, h } = shape.label;
-  const cx = x + w / 2;
-
-  const title = product.variety || product.name;
-  const maxChars = Math.max(7, Math.floor(w / 6.2));
-  const lines = wrap(title, maxChars);
-  const longest = Math.max(...lines.map((l) => l.length), 1);
-  const fontSize = Math.max(8, Math.min(13, (w - 8) / (longest * 0.52)));
-  const producer = String(product.producer || '').replace(/^(Vinařství|Vinný sklep|Cantina|Tenuta|Sklep)\s+/i, '');
-  const prodSize = Math.max(5.2, Math.min(7, (w - 8) / (Math.max(producer.length, 1) * 0.55)));
-  const vintage = product.vintage ? String(product.vintage) : product.quality || '';
-  const titleY = y + h / 2 - ((lines.length - 1) * fontSize * 1.1) / 2 + 2;
-
-  const liquid = style.liquid
-    ? `<clipPath id="${id}c"><path d="${shape.body}"/></clipPath>
-       <rect clip-path="url(#${id}c)" x="0" y="${shape.shoulderY - 10}" width="200" height="${510 - shape.shoulderY}" fill="url(#${id}l)"/>`
-    : '';
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 530" role="img" aria-label="${esc(product.name)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 530" role="img" aria-label="${esc(product.name)} – fotografie se připravuje">
   <defs>
     <linearGradient id="${id}g" x1="0" x2="1">
-      <stop offset="0" stop-color="${style.glass[0]}"/>
-      <stop offset="0.38" stop-color="${style.glass[1]}"/>
-      <stop offset="0.62" stop-color="${style.glass[0]}"/>
-      <stop offset="1" stop-color="${style.glass[0]}" stop-opacity="0.92"/>
+      <stop offset="0" stop-color="#e4e2dc"/>
+      <stop offset="0.35" stop-color="#f1efea"/>
+      <stop offset="0.7" stop-color="#e2e0da"/>
+      <stop offset="1" stop-color="#d9d7d0"/>
     </linearGradient>
-    ${style.liquid ? `<linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="${style.liquid[0]}"/><stop offset="0.45" stop-color="${style.liquid[1]}"/><stop offset="1" stop-color="${style.liquid[0]}"/></linearGradient>` : ''}
     <radialGradient id="${id}s" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#000" stop-opacity="0.28"/>
+      <stop offset="0" stop-color="#000" stop-opacity="0.12"/>
       <stop offset="1" stop-color="#000" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <ellipse cx="100" cy="503" rx="62" ry="9" fill="url(#${id}s)"/>
+  <ellipse cx="100" cy="503" rx="60" ry="7" fill="url(#${id}s)"/>
   <path d="${shape.body}" fill="url(#${id}g)"/>
-  ${liquid}
-  ${style.liquid ? `<path d="${shape.body}" fill="none" stroke="#b9b6a8" stroke-width="1.2" opacity="0.7"/>` : ''}
-  <path d="${shape.capsule}" fill="${style.capsule}"/>
-  <path d="${shape.capsule}" fill="#fff" opacity="0.12" transform="translate(4 0) scale(0.96 1)"/>
-  <path d="${shape.highlight}" fill="#fff" opacity="${style.liquid ? 0.45 : 0.16}"/>
-  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#f6f2e7"/>
-  <rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="1" fill="none" stroke="${accent}" stroke-width="0.8"/>
-  <rect x="${x}" y="${y + h - 18}" width="${w}" height="18" fill="${accent}"/>
-  <text x="${cx}" y="${y + 17}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${prodSize.toFixed(1)}" letter-spacing="0.4" fill="#5e5a4f">${esc(producer)}</text>
-  ${lines
-    .map(
-      (line, i) =>
-        `<text x="${cx}" y="${(titleY + i * fontSize * 1.1).toFixed(1)}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${fontSize.toFixed(1)}" font-style="italic" fill="#1d2420">${esc(line)}</text>`,
-    )
-    .join('\n  ')}
-  <text x="${cx}" y="${y + h - 5.5}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="9" letter-spacing="1" fill="#f6f2e7">${esc(vintage)}</text>
+  <path d="${shape.capsule}" fill="#d6d3cb"/>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f7f6f3"/>
+  <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" fill="none" stroke="#dcd9d2" stroke-width="0.8"/>
+  <text x="100" y="524" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#9a978f">Fotografie se připravuje</text>
 </svg>`;
 }
 

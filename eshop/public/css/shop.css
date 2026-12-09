@@ -521,3 +521,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
   .filterbox[open] > summary::after { content: '−'; }
   .filterbox[open] > .filters { padding-top: 16px; }
 }
+
+/* Rozbalovací část formuláře (např. „Nakupuji na firmu“) */
+details > summary.label { display: inline-flex; align-items: center; gap: 10px; list-style: none; padding: 4px 0; }
+details > summary.label::-webkit-details-marker { display: none; }
+details > summary.label::before { content: '+'; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line-2); font-weight: 400; line-height: 1; }
+details[open] > summary.label::before { content: '−'; }
+details > summary.label:hover { color: var(--wine); }

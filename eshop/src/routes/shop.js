@@ -102,7 +102,7 @@ router.get('/vino/:slug', (req, res, next) => {
   });
 });
 
-// Ilustrace lahve (pro produkty bez fotografie)
+// Zástupný obrázek lahve pro produkty bez fotografie
 router.get('/img/lahev/:file', (req, res, next) => {
   const id = Number(String(req.params.file).replace(/\.svg$/, ''));
   const product = Number.isInteger(id) ? db.get('SELECT * FROM products WHERE id = ?', [id]) : null;

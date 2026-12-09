@@ -17,7 +17,7 @@
           <div class="field"><label for="ean">EAN</label><input id="ean" name="ean" value="<%= f('ean') %>"></div>
           <div class="field<%= errors.slug ? ' has-error' : '' %>"><label for="slug">Adresa stránky</label><input id="slug" name="slug" value="<%= f('slug') %>" placeholder="vytvoří se z názvu"><% if (errors.slug) { %><div class="error"><%= errors.slug %></div><% } %></div>
           <div class="field"><label for="category_id">Kategorie</label><select id="category_id" name="category_id"><% allCategories.forEach(function (c) { %><option value="<%= c.id %>"<% if (String(f('category_id')) === String(c.id)) { %> selected<% } %>><%= c.name %></option><% }) %></select></div>
-          <div class="field"><label for="wine_type">Typ (ilustrace lahve)</label><select id="wine_type" name="wine_type"><% Object.keys(WINE_TYPES).forEach(function (k) { %><option value="<%= k %>"<% if (f('wine_type') === k) { %> selected<% } %>><%= WINE_TYPES[k] %></option><% }) %></select></div>
+          <div class="field"><label for="wine_type">Typ vína</label><select id="wine_type" name="wine_type"><% Object.keys(WINE_TYPES).forEach(function (k) { %><option value="<%= k %>"<% if (f('wine_type') === k) { %> selected<% } %>><%= WINE_TYPES[k] %></option><% }) %></select></div>
           <div class="field span-2"><label for="producer">Vinařství</label><input id="producer" name="producer" value="<%= f('producer') %>"></div>
           <div class="field"><label for="country">Země</label><input id="country" name="country" value="<%= f('country') %>"></div>
           <div class="field"><label for="region">Oblast</label><input id="region" name="region" value="<%= f('region') %>"></div>
