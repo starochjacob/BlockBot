@@ -18,7 +18,7 @@ Ceny jsou orientační, bez DPH, podle stavu z konce roku 2026. Před objednán�
 | **Měsíčně za platformu** | server cca 150–500 Kč | Basic 440 Kč (do 100 produktů), Business 1 490 Kč (do 1 000 produktů) | hosting cca 100–300 Kč + placené pluginy | desítky dolarů + placené aplikace |
 | **Napojení na POHODU** | hotové, napřímo přes mServer, bez dalších poplatků | doplněk třetí strany, např. Dativery (faktury od cca 14 €/měs. + jednorázové zřízení) | doplněk třetí strany (např. Dativery) | aplikace třetích stran (Dativery, XML exportér, Alena pro mPOHODU) |
 | **Věrnostní body a sleva podle útraty** | hotové přesně podle zadání | doplněk (např. Ellity) + slevy pro skupiny zákazníků | plugin | aplikace |
-| **Platba kartou, Zásilkovna, srovnávače** | zatím chybí platební brána, napojení na Zásilkovnu a feedy pro Heureku a Zboží.cz (dá se doprogramovat) | vše hotové, zapne se v administraci | české pluginy (často placené) | horší podpora českých služeb |
+| **Platba kartou, Zásilkovna, srovnávače** | hotové: karta přes Comgate, mapa výdejních míst Zásilkovny, feedy pro Heureku, Zboží.cz a Google (zapne se v administraci) | vše hotové, zapne se v administraci | české pluginy (často placené) | horší podpora českých služeb |
 | **Úpravy na míru** | cokoliv | v mezích platformy | hodně, ale přes pluginy | v mezích platformy |
 
 ### Doporučení
@@ -29,7 +29,7 @@ Ceny jsou orientační, bez DPH, podle stavu z konce roku 2026. Před objednán�
   - Za to platíte měsíční poplatek a za napojení na POHODU a věrnostní program doplňky navíc.
   - Vlastní e-shop z této složky pak může posloužit jako přesné zadání, jak má fungovat věrnostní program.
 - **Máte programátora (nebo jste technicky zdatní) a chcete věrnostní program a POHODU přesně po svém, bez měsíčních poplatků za platformu → vlastní e-shop.**
-  - Počítejte s tím, že je potřeba doprogramovat platební bránu a Zásilkovnu (viz [kapitolu 10](#10-co-ještě-doprogramovat-před-ostrým-provozem)).
+  - Platba kartou, Zásilkovna a srovnávače jsou hotové. Co zbývá doplnit, je v [kapitole 10](#10-co-ještě-doprogramovat).
   - Někdo se musí starat o server.
 - **WordPress/WooCommerce** dává smysl, když už WordPress používáte. Jinak přináší starosti s údržbou jako vlastní e-shop a k tomu závislost na desítkách pluginů.
 - **Shopify** je silné pro prodej do zahraničí. Pro český vinný e-shop s POHODOU ho nedoporučuji: české platby, dopravci a účetnictví se řeší složitěji.
@@ -273,6 +273,10 @@ Jednou za čas spusťte `apt update && apt upgrade`.
 
 - [ ] Administrace → **Nastavení obchodu**: firma, IČO, DIČ, plátce DPH, adresa, e-mail, telefon, **IBAN**, číselné řady.
 - [ ] **Doprava a platba**: ceny, doprava zdarma od…, zkratky pro POHODU.
+- [ ] **Platba kartou**: smlouva s Comgate, `COMGATE_SECRET` v `.env`, ID obchodu v administraci, adresy notifikace a návratu v portálu Comgate. Testovací platba projde a objednávka se označí jako zaplacená, pak vypnout testovací režim.
+- [ ] **Zásilkovna**: API klíč v administraci (mapa výdejních míst) a doručení s ověřením věku ve smlouvě.
+- [ ] **Srovnávače**: registrace na Heurece, Zboží.cz a v Google Merchant Center s adresami feedů. Sitemap v Google Search Console.
+- [ ] **Bannery a slevové kódy**: ukázkové bannery nahradit vlastními akcemi.
 - [ ] **Věrnostní program**: zkontrolujte pravidla, nebo je upravte.
 - [ ] **Produkty**: smazat ukázková vína, nahrát vlastní s fotkami. Kódy musí sedět se skladovými kartami v POHODĚ.
 - [ ] **Obchodní podmínky a ochrana osobních údajů** od právníka (`src/views/pages/`).
@@ -282,17 +286,14 @@ Jednou za čas spusťte `apt update && apt upgrade`.
 
 ---
 
-## 10. Co ještě doprogramovat před ostrým provozem
+## 10. Co ještě doprogramovat
 
-Vlastní e-shop umí nákup, účty, body a POHODU. Na úroveň hotových platforem mu chybí tohle (seřazeno podle důležitosti):
+Platba kartou, výběr výdejního místa, feedy pro srovnávače, slevové kódy, hodnocení a SEO už e-shop umí (viz README). Zbývá:
 
-1. **Platební brána** (Comgate nebo GoPay), aby šlo platit kartou, Apple Pay a Google Pay. Bez ní ztratíte část zákazníků. Poplatky jsou zhruba 1 % z platby.
-2. **Napojení na Zásilkovnu:**
-   - výběr výdejního místa z mapy (oficiální widget);
-   - automatické založení zásilky s ověřením věku a tisk štítků.
-3. **XML feedy pro Heureku, Zboží.cz a Google Nákupy.**
-4. **Měření návštěvnosti** (Google Analytics nebo jiný nástroj) a s ním lišta se souhlasem s cookies.
-5. Sitemap a základní SEO: popisky stránek a strukturovaná data produktů.
+1. **Měření návštěvnosti** (Google Analytics, Meta Pixel a podobně) a s ním lišta se souhlasem s cookies. Bez souhlasu se měřicí skripty nesmí spustit.
+2. **Automatické zakládání zásilek** v Zásilkovně a PPL přes jejich API a tisk štítků z administrace. Dnes se zásilka zakládá ručně v klientské sekci dopravce, číslo výdejního místa je u objednávky.
+3. **Ověřeno zákazníky** od Heureky: dotazník po nákupu. Přidá se jedním skriptem na stránku s poděkováním, až budete mít účet u Heureky.
+4. Napojení na e-mailingový nástroj (Ecomail, SmartEmailing) přes API. Dnes se odběratelé exportují do CSV.
 
 Každá z těchto částí je samostatná úprava, kterou lze do e-shopu doplnit.
 
@@ -308,3 +309,5 @@ Každá z těchto částí je samostatná úprava, kterou lze do e-shopu doplnit
 - Spotřební daň z vína: [rulecalc.com – šumivé víno](https://rulecalc.com/cs/dan/spotrebni-dan-vino-sumive), [SZPI – evidence](https://www.szpi.gov.cz/docDetail.aspx?docid=2649527&docType=ART&nid=13361)
 - POHODA mServer: [Stormware – pro vývojáře](https://www.stormware.cz/pohoda/xml/mserver/provyvojare/)
 - Hetzner ceny 2026: [Better Stack](https://betterstack.com/community/guides/web-servers/hetzner-cloud-review/)
+- Platební brána Comgate, protokol HTTP POST: [apidoc.comgate.cz](https://apidoc.comgate.cz/en/api/post/)
+- Widget Zásilkovny v6: [old.docs.packeta.com](https://old.docs.packeta.com/01-pickup-point-selection/02-widget-v6.html)

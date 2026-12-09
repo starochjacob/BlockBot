@@ -300,7 +300,8 @@
         chosen.textContent = nameInput.value;
         chosen.hidden = false;
         btn.textContent = 'Změnit výdejní místo';
-      }, { country: 'cz,sk', language: 'cs' });
+        // livePickupPoint: jen výdejní místa s obsluhou, která ověří věk 18+ (víno nesmí do Z-BOXu)
+      }, { country: 'cz,sk', language: 'cs', livePickupPoint: true });
     }
     btn.addEventListener('click', function () {
       if (window.Packeta) return open();

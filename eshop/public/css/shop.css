@@ -408,8 +408,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); out
 .score small { color: var(--muted); font-size: var(--fs-xs); display: block; margin-top: 6px; }
 .dist { list-style: none; margin: 0; padding: 0; font-size: var(--fs-xs); }
 .dist li { display: grid; grid-template-columns: 2.5em 1fr 2.5em; gap: 8px; align-items: center; margin-bottom: 4px; color: var(--muted); }
-.dist .bar { height: 7px; background: var(--line); border-radius: 999px; overflow: hidden; display: block; }
-.dist .bar span { display: block; height: 100%; background: var(--star); }
+.dist .meter { height: 7px; background: var(--line); border-radius: 999px; overflow: hidden; display: block; }
+.dist .meter span { display: block; height: 100%; background: var(--star); }
 .review { border-top: 1px solid var(--line); padding: 16px 0; }
 .review header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--fs-sm); margin-bottom: 6px; }
 .review header b { font-weight: 700; }

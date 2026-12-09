@@ -99,7 +99,7 @@
           <div class="reviews-head">
             <div class="score"><b><%= String(avg).replace('.', ',') %></b><%- stars(avg).replace('class="stars"', 'class="stars big"') %><small><%= reviews.length %> <%= plural(reviews.length, 'hodnocení', 'hodnocení', 'hodnocení') %></small></div>
             <ul class="dist">
-              <% dist.forEach(function (d) { %><li><span><%= d.rating %>&nbsp;★</span><span class="bar"><span style="width:<%= Math.round(d.n / reviews.length * 100) %>%"></span></span><span><%= d.n %>×</span></li><% }) %>
+              <% dist.forEach(function (d) { %><li><span><%= d.rating %>&nbsp;★</span><span class="meter"><span style="width:<%= Math.round(d.n / reviews.length * 100) %>%"></span></span><span><%= d.n %>×</span></li><% }) %>
             </ul>
           </div>
           <% reviews.forEach(function (r) { %>
