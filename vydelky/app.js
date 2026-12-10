@@ -9,7 +9,7 @@ var VYCHOZI = {
   region: 490,      // základ za trasu Region
   express: 230,     // základ za trasu Express
   zakaznik: 68,     // za jednoho zákazníka
-  auto: 112,        // pronájem auta za jedno kolečko
+  auto: 112,        // pronájem auta za trasu (Ostrava, Region i Express stejně)
   telefon: 15,      // pronájem telefonu za den
   box: 15,          // pronájem polyboxu za den
   posledni: 250,    // region v posledním kole
@@ -43,7 +43,7 @@ function spocitej(t) {
   var posl = t.typ === 'region' && t.posledni ? n(s.posledni) : 0;
   var dyska = n(t.dyska);
   var prijem = zaklad + zak + peak + posl + dyska;
-  var auto = kolecka * n(s.auto);
+  var auto = n(s.auto); // auto se platí jednou za trasu, i u Regionu
   return { kolecka: kolecka, zaklad: zaklad, zak: zak, peak: peak, posl: posl, dyska: dyska, prijem: prijem, auto: auto, zisk: prijem - auto };
 }
 
@@ -62,13 +62,13 @@ function seskupDny(seznam) {
 
 function souhrn(seznam) {
   var o = { tras: seznam.length, city: 0, region: 0, express: 0, zakazniku: 0, zakladCity: 0, zakladRegion: 0, zakladExpress: 0, zak: 0, peak: 0, peakPocet: 0,
-    posl: 0, poslPocet: 0, dyska: 0, prijem: 0, kolecka: 0, auto: 0, tel: 0, box: 0, dnu: 0 };
+    posl: 0, poslPocet: 0, dyska: 0, prijem: 0, kolecka: 0, auto: 0, autoPocet: 0, tel: 0, box: 0, dnu: 0 };
   seznam.forEach(function (t) {
     var v = spocitej(t);
     if (t.typ === 'region') { o.region++; o.zakladRegion += v.zaklad; } else if (t.typ === 'express') { o.express++; o.zakladExpress += v.zaklad; } else { o.city++; o.zakladCity += v.zaklad; }
     o.zakazniku += n(t.zak); o.zak += v.zak; o.peak += v.peak; if (v.peak) o.peakPocet++;
     o.posl += v.posl; if (v.posl) o.poslPocet++;
-    o.dyska += v.dyska; o.prijem += v.prijem; o.kolecka += v.kolecka; o.auto += v.auto;
+    o.dyska += v.dyska; o.prijem += v.prijem; o.kolecka += v.kolecka; o.auto += v.auto; if (v.auto) o.autoPocet++;
   });
   var dny = seskupDny(seznam);
   Object.keys(dny).forEach(function (d) { var dn = denniNaklady(dny[d]); o.tel += dn.tel; o.box += dn.box; o.dnu++; });
@@ -179,9 +179,9 @@ function vForm() {
   var h = '<h1>' + (f.id ? 'Upravit trasu' : 'Nová trasa') + '</h1><div class="karta">';
   h += '<div class="pole"><label for="f-datum">Datum</label><input type="date" id="f-datum" value="' + f.datum + '"></div>';
   h += '<div class="pole"><span class="lbl">Trasa</span><div class="segment" data-pole="typ">' +
-    seg('city', f.typ, 'Ostrava<small>' + kc(s.city) + ' · 1 kol.</small>') +
-    seg('region', f.typ, 'Region<small>' + kc(s.region) + ' · 2 kol.</small>') +
-    seg('express', f.typ, 'Express<small>' + kc(s.express != null ? s.express : nast.express) + ' · 1 kol.</small>') + '</div></div>';
+    seg('city', f.typ, 'Ostrava<small>' + kc(s.city) + ' · 1 kolečko</small>') +
+    seg('region', f.typ, 'Region<small>' + kc(s.region) + ' · 2 kolečka</small>') +
+    seg('express', f.typ, 'Express<small>' + kc(s.express != null ? s.express : nast.express) + ' · 1 kolečko</small>') + '</div></div>';
   h += '<div class="pole"><label for="f-zak">Počet zákazníků</label><div class="stepper">' +
     '<button type="button" data-krok="-1" aria-label="Méně">−</button>' +
     '<input type="number" inputmode="numeric" min="0" id="f-zak" value="' + f.zak + '">' +
@@ -224,7 +224,7 @@ function rozpisHTML(t, sDnem) {
   if (v.posl) h += '<div class="r"><span>Region v posledním kole</span><span class="num zel">+' + kc(v.posl) + '</span></div>';
   if (v.dyska) h += '<div class="r"><span>Dýško</span><span class="num">' + kc(v.dyska) + '</span></div>';
   h += '<div class="r sum"><span>Výdělek za trasu</span><span class="num zel">' + kc(v.prijem) + '</span></div>';
-  if (v.auto) h += '<div class="r"><span>Pronájem auta<small>' + v.kolecka + ' × ' + kc(t.s.auto) + '</small></span><span class="num cerv">−' + kc(v.auto) + '</span></div>';
+  if (v.auto) h += '<div class="r"><span>Pronájem auta<small>za trasu</small></span><span class="num cerv">−' + kc(v.auto) + '</span></div>';
   h += '<div class="r sum"><span>Zisk po odečtení auta</span><span class="num ' + (v.zisk < 0 ? 'cerv' : '') + '">' + kc(v.zisk) + '</span></div>';
   if (sDnem) h += '<div class="napoveda">Telefon a polybox (' + kc(n(t.s.telefon) + n(t.s.box)) + ') se odečítají jednou za den – viz přehled dne.</div>';
   return h;
@@ -301,7 +301,7 @@ function vDetail() {
   h += '<div class="karta rozpis">' + rozpisHTML(t, false) + '</div>';
   h += '<div class="sekce">Celý den ' + datumCZ(t.datum) + '</div><div class="karta rozpis">' +
     '<div class="r"><span>Výdělek<small>' + tras(sd.tras) + '</small></span><span class="num">' + kc(sd.prijem) + '</span></div>' +
-    (sd.auto ? '<div class="r"><span>Pronájem auta<small>' + sd.kolecka + ' × kolečko</small></span><span class="num cerv">−' + kc(sd.auto) + '</span></div>' : '') +
+    (sd.auto ? '<div class="r"><span>Pronájem auta<small>' + sd.autoPocet + ' × ' + kc(sd.autoPocet ? sd.auto / sd.autoPocet : 0) + '</small></span><span class="num cerv">−' + kc(sd.auto) + '</span></div>' : '') +
     (sd.tel ? '<div class="r"><span>Pronájem telefonu</span><span class="num cerv">−' + kc(sd.tel) + '</span></div>' : '') +
     (sd.box ? '<div class="r"><span>Pronájem polyboxu</span><span class="num cerv">−' + kc(sd.box) + '</span></div>' : '') +
     '<div class="r sum"><span>Čistý zisk za den</span><span class="num ' + (sd.zisk < 0 ? 'cerv' : 'zel') + '">' + kc(sd.zisk) + '</span></div></div>';
@@ -324,7 +324,7 @@ function vStatistiky() {
   h += '<div class="p plus"><span>Odměna za PEAK blok' + (s.peakPocet ? ' <span class="dim">(' + s.peakPocet + '×)</span>' : '') + '</span><span class="vpravo"><b class="num">' + kc(s.peak) + '</b></span></div>';
   h += '<div class="p"><span>Spropitné</span><span class="vpravo"><b class="num">' + kc(s.dyska) + '</b></span></div>';
   h += '<div class="pruh modry"><span>CELKEM</span><span class="num">' + kc(s.prijem) + '</span></div>';
-  h += pol('Pronájem vozidla', s.kolecka, s.kolecka ? s.auto / s.kolecka : nast.auto, s.auto, true, 'kolečko');
+  h += pol('Pronájem vozidla', s.autoPocet, s.autoPocet ? s.auto / s.autoPocet : nast.auto, s.auto, true);
   h += pol('Pronájem telefonu', s.dnu, s.dnu ? s.tel / s.dnu : nast.telefon, s.tel, true, 'den');
   h += pol('Pronájem polyboxu', s.dnu, s.dnu ? s.box / s.dnu : nast.box, s.box, true, 'den');
   h += '<div class="pruh ' + (s.zisk < 0 ? 'cerveny' : 'zeleny') + '"><span>ČISTÝ ZISK</span><span class="num">' + kc(s.zisk) + '</span></div></div>';
@@ -359,10 +359,10 @@ function vNastaveni() {
     sazba('city', 'Základ – Ostrava (City)', 'za trasu') + sazba('region', 'Základ – Region', 'za trasu') + sazba('express', 'Základ – Express', 'za trasu') +
     sazba('zakaznik', 'Zákazník', 'za jednoho') + sazba('posledni', 'Region v posledním kole', 'příplatek') + '</div>';
   h += '<div class="sekce">Náklady</div><div class="karta">' +
-    prep('autoOn', 'Pronajímám auto', kc(nast.auto) + ' za kolečko · Ostrava a Express 1, Region 2') +
+    prep('autoOn', 'Pronajímám auto', kc(nast.auto) + ' za trasu · stejně u Ostravy, Regionu i Expressu') +
     prep('telOn', 'Pronajímám telefon', kc(nast.telefon) + ' za den') +
     prep('boxOn', 'Pronajímám polybox', kc(nast.box) + ' za den') + '</div>';
-  h += '<div class="karta">' + sazba('auto', 'Auto', 'za kolečko') + sazba('telefon', 'Telefon', 'za den') + sazba('box', 'Polybox', 'za den') + '</div>';
+  h += '<div class="karta">' + sazba('auto', 'Auto', 'za trasu') + sazba('telefon', 'Telefon', 'za den') + sazba('box', 'Polybox', 'za den') + '</div>';
   h += '<div class="napoveda" style="margin:-4px 6px 0">Změna sazeb platí pro nově přidané trasy. Uložené trasy si drží sazby, se kterými byly zadány.</div>';
   h += '<div class="sekce">Data</div><div class="karta">' +
     '<div class="dim" style="font-size:15px">Uloženo ' + tras(trasy.length) + ', jen v tomto telefonu. Zálohu si stáhni do souboru.</div>' +
