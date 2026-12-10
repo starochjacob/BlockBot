@@ -108,9 +108,9 @@
   .dva { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
   /* náhled při zadávání */
-  .nahled { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); background: var(--text); color: var(--bg); border-radius: 20px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; margin: 6px 0 12px; z-index: 3; }
-  .nahled small { display: block; opacity: .7; font-size: 13px; }
-  .nahled b { font-size: 24px; letter-spacing: -.02em; }
+  .nahled { position: sticky; bottom: calc(92px + env(safe-area-inset-bottom)); background: var(--text); color: var(--bg); border-radius: 16px; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; margin: 6px 0 12px; z-index: 3; }
+  .nahled small { display: block; opacity: .7; font-size: 12px; }
+  .nahled b { font-size: 19px; letter-spacing: -.02em; }
 
   /* historie */
   .den { background: var(--karta); border-radius: 22px; margin-bottom: 12px; overflow: hidden; box-shadow: var(--stin); }
@@ -122,6 +122,8 @@
   .trasa:active { background: var(--karta2); }
   .stitek { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--zel-bg); color: var(--zel-tm); flex: none; }
   .stitek.reg { background: #e5eefc; color: #1f5fb8; }
+  .stitek.exp { background: #fdf0dc; color: #a35a00; }
+  @media (prefers-color-scheme: dark) { .stitek.exp { background: #3a2a12; color: #f2b45e; } }
   @media (prefers-color-scheme: dark) { .stitek.reg { background: #1c2c45; color: #8db8f2; } }
   .trasa .roste { flex: 1; min-width: 0; }
   .trasa .roste small { display: block; color: var(--dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
