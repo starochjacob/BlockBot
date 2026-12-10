@@ -7,6 +7,7 @@ var KLIC_NAST = 'vydelky.nastaveni.v1';
 var VYCHOZI = {
   city: 210,        // základ za trasu Ostrava (City)
   region: 490,      // základ za trasu Region
+  express: 230,     // základ za trasu Express
   zakaznik: 68,     // za jednoho zákazníka
   auto: 112,        // pronájem auta za jedno kolečko
   telefon: 15,      // pronájem telefonu za den
@@ -26,7 +27,7 @@ function ulozNast() { localStorage.setItem(KLIC_NAST, JSON.stringify(nast)); }
 
 // sazby se ukládají ke každé trase, aby změna v nastavení nepřepsala historii
 function snimekSazeb() {
-  return { city: nast.city, region: nast.region, zakaznik: nast.zakaznik, auto: nast.autoOn ? nast.auto : 0,
+  return { city: nast.city, region: nast.region, express: nast.express, zakaznik: nast.zakaznik, auto: nast.autoOn ? nast.auto : 0,
     telefon: nast.telOn ? nast.telefon : 0, box: nast.boxOn ? nast.box : 0, posledni: nast.posledni };
 }
 
@@ -36,7 +37,7 @@ function n(x) { x = Number(x); return isFinite(x) ? x : 0; }
 function spocitej(t) {
   var s = t.s;
   var kolecka = t.typ === 'region' ? 2 : 1;
-  var zaklad = t.typ === 'region' ? n(s.region) : n(s.city);
+  var zaklad = t.typ === 'region' ? n(s.region) : t.typ === 'express' ? n(s.express != null ? s.express : nast.express) : n(s.city);
   var zak = n(t.zak) * n(s.zakaznik);
   var peak = n(t.peak);
   var posl = t.typ === 'region' && t.posledni ? n(s.posledni) : 0;
@@ -60,11 +61,11 @@ function seskupDny(seznam) {
 }
 
 function souhrn(seznam) {
-  var o = { tras: seznam.length, city: 0, region: 0, zakazniku: 0, zakladCity: 0, zakladRegion: 0, zak: 0, peak: 0, peakPocet: 0,
+  var o = { tras: seznam.length, city: 0, region: 0, express: 0, zakazniku: 0, zakladCity: 0, zakladRegion: 0, zakladExpress: 0, zak: 0, peak: 0, peakPocet: 0,
     posl: 0, poslPocet: 0, dyska: 0, prijem: 0, kolecka: 0, auto: 0, tel: 0, box: 0, dnu: 0 };
   seznam.forEach(function (t) {
     var v = spocitej(t);
-    if (t.typ === 'region') { o.region++; o.zakladRegion += v.zaklad; } else { o.city++; o.zakladCity += v.zaklad; }
+    if (t.typ === 'region') { o.region++; o.zakladRegion += v.zaklad; } else if (t.typ === 'express') { o.express++; o.zakladExpress += v.zaklad; } else { o.city++; o.zakladCity += v.zaklad; }
     o.zakazniku += n(t.zak); o.zak += v.zak; o.peak += v.peak; if (v.peak) o.peakPocet++;
     o.posl += v.posl; if (v.posl) o.poslPocet++;
     o.dyska += v.dyska; o.prijem += v.prijem; o.kolecka += v.kolecka; o.auto += v.auto;
@@ -88,7 +89,7 @@ function mesicCZ(ym) { var a = ym.split('-'); return MESICE[Number(a[1]) - 1] + 
 function sklon(x, a, b, c) { return x === 1 ? a : (x >= 2 && x <= 4 ? b : c); }
 function tras(x) { return x + ' ' + sklon(x, 'trasa', 'trasy', 'tras'); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function nazevTypu(t) { return t.typ === 'region' ? 'Region' : 'Ostrava'; }
+function nazevTypu(t) { return t.typ === 'region' ? 'Region' : t.typ === 'express' ? 'Express' : 'Ostrava'; }
 function popisTrasy(t) {
   var c = [t.zak + ' zák.'];
   if (n(t.peak)) c.push('PEAK +' + t.peak);
@@ -163,7 +164,7 @@ function vPrehled() {
 
 function radekTrasy(t) {
   var v = spocitej(t);
-  return '<button class="trasa" data-trasa="' + t.id + '"><span class="stitek' + (t.typ === 'region' ? ' reg' : '') + '">' + (t.typ === 'region' ? 'REG' : 'OVA') + '</span>' +
+  return '<button class="trasa" data-trasa="' + t.id + '"><span class="stitek' + (t.typ === 'region' ? ' reg' : t.typ === 'express' ? ' exp' : '') + '">' + (t.typ === 'region' ? 'REG' : t.typ === 'express' ? 'EXP' : 'OVA') + '</span>' +
     '<span class="roste"><b>' + nazevTypu(t) + '</b> <span class="dim" style="font-size:14px">' + datumCZ(t.datum) + '</span><small>' + esc(popisTrasy(t)) + '</small></span>' +
     '<span class="vpravo"><b class="num">' + kc(v.prijem) + '</b><small class="num">po autě ' + kc(v.zisk) + '</small></span></button>';
 }
@@ -178,8 +179,9 @@ function vForm() {
   var h = '<h1>' + (f.id ? 'Upravit trasu' : 'Nová trasa') + '</h1><div class="karta">';
   h += '<div class="pole"><label for="f-datum">Datum</label><input type="date" id="f-datum" value="' + f.datum + '"></div>';
   h += '<div class="pole"><span class="lbl">Trasa</span><div class="segment" data-pole="typ">' +
-    seg('city', f.typ, 'Ostrava<small>' + kc(s.city) + ' · 1 kolečko</small>') +
-    seg('region', f.typ, 'Region<small>' + kc(s.region) + ' · 2 kolečka</small>') + '</div></div>';
+    seg('city', f.typ, 'Ostrava<small>' + kc(s.city) + ' · 1 kol.</small>') +
+    seg('region', f.typ, 'Region<small>' + kc(s.region) + ' · 2 kol.</small>') +
+    seg('express', f.typ, 'Express<small>' + kc(s.express != null ? s.express : nast.express) + ' · 1 kol.</small>') + '</div></div>';
   h += '<div class="pole"><label for="f-zak">Počet zákazníků</label><div class="stepper">' +
     '<button type="button" data-krok="-1" aria-label="Méně">−</button>' +
     '<input type="number" inputmode="numeric" min="0" id="f-zak" value="' + f.zak + '">' +
@@ -316,6 +318,7 @@ function vStatistiky() {
   h += '<div class="vypis"><div class="hlava"><b>' + a[1] + '/' + a[0] + '</b><b class="num">' + kc(s.prijem) + '</b></div>';
   h += pol('Objednávky Ostrava', s.city, s.city ? s.zakladCity / s.city : nast.city, s.zakladCity);
   h += pol('Objednávky Region', s.region, s.region ? s.zakladRegion / s.region : nast.region, s.zakladRegion);
+  h += pol('Objednávky Express', s.express, s.express ? s.zakladExpress / s.express : nast.express, s.zakladExpress);
   h += pol('Doručené zásilky', s.zakazniku, s.zakazniku ? s.zak / s.zakazniku : nast.zakaznik, s.zak);
   h += pol('Region v posledním kole', s.poslPocet, s.poslPocet ? s.posl / s.poslPocet : nast.posledni, s.posl);
   h += '<div class="p plus"><span>Odměna za PEAK blok' + (s.peakPocet ? ' <span class="dim">(' + s.peakPocet + '×)</span>' : '') + '</span><span class="vpravo"><b class="num">' + kc(s.peak) + '</b></span></div>';
@@ -353,10 +356,10 @@ function pol(nazev, pocet, sazba, celkem, minus, jednotka) {
 function vNastaveni() {
   var h = '<h1>Nastavení</h1>';
   h += '<div class="sekce">Výdělek</div><div class="karta">' +
-    sazba('city', 'Základ – Ostrava (City)', 'za trasu') + sazba('region', 'Základ – Region', 'za trasu') +
+    sazba('city', 'Základ – Ostrava (City)', 'za trasu') + sazba('region', 'Základ – Region', 'za trasu') + sazba('express', 'Základ – Express', 'za trasu') +
     sazba('zakaznik', 'Zákazník', 'za jednoho') + sazba('posledni', 'Region v posledním kole', 'příplatek') + '</div>';
   h += '<div class="sekce">Náklady</div><div class="karta">' +
-    prep('autoOn', 'Pronajímám auto', kc(nast.auto) + ' za kolečko · Ostrava 1, Region 2') +
+    prep('autoOn', 'Pronajímám auto', kc(nast.auto) + ' za kolečko · Ostrava a Express 1, Region 2') +
     prep('telOn', 'Pronajímám telefon', kc(nast.telefon) + ' za den') +
     prep('boxOn', 'Pronajímám polybox', kc(nast.box) + ' za den') + '</div>';
   h += '<div class="karta">' + sazba('auto', 'Auto', 'za kolečko') + sazba('telefon', 'Telefon', 'za den') + sazba('box', 'Polybox', 'za den') + '</div>';
