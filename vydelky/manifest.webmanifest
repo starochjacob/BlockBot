@@ -1,0 +1,16 @@
+{
+  "name": "Výdělky kurýra",
+  "short_name": "Výdělky",
+  "description": "Výpočet výdělku a čistého zisku z tras, s historií a měsíčním přehledem.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f4f3",
+  "theme_color": "#17803d",
+  "lang": "cs",
+  "icons": [
+    { "src": "ikona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
