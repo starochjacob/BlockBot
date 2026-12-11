@@ -138,13 +138,13 @@ function vPrehled() {
   var sd = souhrn(dnesni);
   var sm = souhrn(trasyMesice(d.slice(0, 7)));
   var posledni = serad(trasy).slice(0, 5);
-  var h = '<h1>Přehled</h1>';
+  var h = '<h1>Přehled</h1>' + vInstalace();
   h += '<div class="karta stred"><div class="label">Dnes · ' + denTydne(d) + ' ' + datumCZ(d) + '</div>' +
     '<div class="obri ' + (sd.zisk < 0 ? 'cerv' : 'zel') + ' num">' + kc(sd.zisk) + '</div>' +
     '<div class="dim">čistý zisk · ' + tras(sd.tras) + '</div>' +
     '<div class="mrizka" style="text-align:left">' +
     '<div><small>Výdělek</small><b class="num">' + kc(sd.prijem) + '</b></div>' +
-    '<div><small>Náklady</small><b class="num cerv">−' + kc(sd.naklady) + '</b></div>' +
+    '<div><small>Náklady</small><b class="num cerv">' + (sd.naklady ? '−' : '') + kc(sd.naklady) + '</b></div>' +
     '<div><small>Zákazníci</small><b>' + sd.zakazniku + '</b></div>' +
     '<div><small>Kolečka</small><b>' + sd.kolecka + '</b></div></div></div>';
   h += '<div class="karta"><div class="label">Tento měsíc · ' + mesicCZ(d.slice(0, 7)) + '</div>' +
@@ -364,6 +364,11 @@ function vNastaveni() {
     prep('boxOn', 'Pronajímám polybox', kc(nast.box) + ' za den') + '</div>';
   h += '<div class="karta">' + sazba('auto', 'Auto', 'za trasu') + sazba('telefon', 'Telefon', 'za den') + sazba('box', 'Polybox', 'za den') + '</div>';
   h += '<div class="napoveda" style="margin:-4px 6px 0">Změna sazeb platí pro nově přidané trasy. Uložené trasy si drží sazby, se kterými byly zadány.</div>';
+  h += '<div class="sekce">Sdílet s ostatními</div><div class="karta">' +
+    '<div class="dim" style="font-size:15px">Pošli odkaz kamarádům. Každý si zadává vlastní trasy a vidí jen svoje data.</div>' +
+    '<div style="font-weight:600;margin:10px 0 2px;word-break:break-all">' + esc(ADRESA) + '</div>' +
+    '<button class="tlac male" data-akce="sdilet">Sdílet odkaz na aplikaci</button>' +
+    '<button class="tlac male sede" data-akce="navod">Jak ji nainstalovat</button></div>';
   h += '<div class="sekce">Data</div><div class="karta">' +
     '<div class="dim" style="font-size:15px">Uloženo ' + tras(trasy.length) + ', jen v tomto telefonu. Zálohu si stáhni do souboru.</div>' +
     '<div class="dva" style="margin-top:6px"><button class="tlac male sede" data-akce="export">Stáhnout zálohu</button><button class="tlac male sede" data-akce="import">Nahrát zálohu</button></div>' +
@@ -416,6 +421,10 @@ obsah.addEventListener('click', function (e) {
   else if (akce === 'smazatVse') {
     if (trasy.length && confirm('Smazat všech ' + trasy.length + ' tras? Tohle nejde vrátit.')) { trasy = []; ulozTrasy(); toast('Vše smazáno'); vykresli(); }
   }
+  else if (akce === 'sdilet') sdilej();
+  else if (akce === 'navod') { localStorage.removeItem(KLIC_NAVOD); jdi('prehled'); }
+  else if (akce === 'skrytNavod') { localStorage.setItem(KLIC_NAVOD, '1'); vykresli(); }
+  else if (akce === 'instalovat') { if (instalPrompt) { instalPrompt.prompt(); instalPrompt = null; } }
   else if (akce === 'vychozi') {
     if (confirm('Vrátit sazby na výchozí hodnoty?')) { nast = Object.assign({}, VYCHOZI); ulozNast(); toast('Sazby obnoveny'); vykresli(); }
   }
@@ -457,6 +466,41 @@ document.getElementById('soubor').addEventListener('change', function (e) {
   r.readAsText(f);
   e.target.value = '';
 });
+
+// ---------- instalace a sdílení ----------
+var KLIC_NAVOD = 'vydelky.navodSkryt';
+var ADRESA = location.origin + location.pathname.replace(/index\.html$/, '');
+var instalPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); instalPrompt = e; if (stav.tab === 'prehled') vykresli(); });
+function jeNainstalovana() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+
+function vInstalace() {
+  if (jeNainstalovana() || localStorage.getItem(KLIC_NAVOD)) return '';
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var h = '<div class="karta"><div style="font-weight:700;font-size:18px;margin-bottom:6px">Přidej si appku na plochu</div>';
+  if (ios) {
+    var safari = !/CriOS|FxiOS|EdgiOS|GSA|Instagram|FBAN|FBAV/.test(ua);
+    if (!safari) h += '<div class="dim" style="font-size:15px;margin-bottom:8px">Nejdřív tenhle odkaz otevři v <b>Safari</b> (v jiném prohlížeči to na iPhonu nejde).</div>';
+    h += '<ol style="margin:0;padding-left:22px;font-size:15px;line-height:1.6">' +
+      '<li>Dole klepni na <b>Sdílet</b> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v13M7 8l5-5 5 5M5 12v8h14v-8"/></svg></li>' +
+      '<li>Vyber <b>Přidat na plochu</b></li><li>Klepni na <b>Přidat</b></li></ol>';
+  } else if (instalPrompt) {
+    h += '<div class="dim" style="font-size:15px">Nainstaluj si ji jako normální aplikaci.</div><button class="tlac male" data-akce="instalovat">Nainstalovat</button>';
+  } else {
+    h += '<div class="dim" style="font-size:15px">V Chromu klepni na <b>⋮</b> vpravo nahoře a vyber <b>Přidat na plochu</b> (nebo <b>Nainstalovat aplikaci</b>).</div>';
+  }
+  h += '<div class="napoveda">Tvoje trasy se ukládají jen v tvém telefonu, nikdo jiný je nevidí.</div>' +
+    '<button class="tlac male sede" data-akce="skrytNavod">Skrýt</button></div>';
+  return h;
+}
+
+function sdilej() {
+  var data = { title: 'Výdělky kurýra', text: 'Appka na počítání výdělku a zisku z tras:', url: ADRESA };
+  if (navigator.share) { navigator.share(data).catch(function () {}); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(ADRESA).then(function () { toast('Odkaz zkopírován'); }, function () { prompt('Zkopíruj odkaz:', ADRESA); });
+  else prompt('Zkopíruj odkaz:', ADRESA);
+}
 
 vykresli();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
