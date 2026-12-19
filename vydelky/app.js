@@ -13,6 +13,7 @@ var VYCHOZI = {
   telefon: 15,      // pronájem telefonu za den
   box: 15,          // pronájem polyboxu za den
   posledni: 250,    // region v posledním kole
+  bonus: 900,       // individuální bonus
   autoOn: true, telOn: true, boxOn: true
 };
 
@@ -28,7 +29,7 @@ function ulozNast() { localStorage.setItem(KLIC_NAST, JSON.stringify(nast)); }
 // sazby se ukládají ke každé trase, aby změna v nastavení nepřepsala historii
 function snimekSazeb() {
   return { city: nast.city, region: nast.region, express: nast.express, zakaznik: nast.zakaznik, auto: nast.autoOn ? nast.auto : 0,
-    telefon: nast.telOn ? nast.telefon : 0, box: nast.boxOn ? nast.box : 0, posledni: nast.posledni };
+    bonus: nast.bonus, telefon: nast.telOn ? nast.telefon : 0, box: nast.boxOn ? nast.box : 0, posledni: nast.posledni };
 }
 
 // ---------- výpočty ----------
@@ -42,9 +43,10 @@ function spocitej(t) {
   var peak = n(t.peak);
   var posl = t.typ === 'region' && t.posledni ? n(s.posledni) : 0;
   var dyska = n(t.dyska);
-  var prijem = zaklad + zak + peak + posl + dyska;
+  var bonus = n(t.bonus);
+  var prijem = zaklad + zak + peak + posl + bonus + dyska;
   var auto = n(s.auto); // auto se platí jednou za trasu, i u Regionu
-  return { kolecka: kolecka, zaklad: zaklad, zak: zak, peak: peak, posl: posl, dyska: dyska, prijem: prijem, auto: auto, zisk: prijem - auto };
+  return { kolecka: kolecka, zaklad: zaklad, zak: zak, peak: peak, posl: posl, bonus: bonus, dyska: dyska, prijem: prijem, auto: auto, zisk: prijem - auto };
 }
 
 // náklady za den (telefon + box) – jen jednou za den, ve kterém byla aspoň jedna trasa
@@ -61,12 +63,13 @@ function seskupDny(seznam) {
 }
 
 function souhrn(seznam) {
-  var o = { tras: seznam.length, city: 0, region: 0, express: 0, zakazniku: 0, zakladCity: 0, zakladRegion: 0, zakladExpress: 0, zak: 0, peak: 0, peakPocet: 0,
+  var o = { tras: seznam.length, city: 0, region: 0, express: 0, zakazniku: 0, zakladCity: 0, zakladRegion: 0, zakladExpress: 0, zak: 0, peak: 0, peakPocet: 0, bonus: 0, bonusPocet: 0,
     posl: 0, poslPocet: 0, dyska: 0, prijem: 0, kolecka: 0, auto: 0, autoPocet: 0, tel: 0, box: 0, dnu: 0 };
   seznam.forEach(function (t) {
     var v = spocitej(t);
     if (t.typ === 'region') { o.region++; o.zakladRegion += v.zaklad; } else if (t.typ === 'express') { o.express++; o.zakladExpress += v.zaklad; } else { o.city++; o.zakladCity += v.zaklad; }
     o.zakazniku += n(t.zak); o.zak += v.zak; o.peak += v.peak; if (v.peak) o.peakPocet++;
+    o.bonus += v.bonus; if (v.bonus) o.bonusPocet++;
     o.posl += v.posl; if (v.posl) o.poslPocet++;
     o.dyska += v.dyska; o.prijem += v.prijem; o.kolecka += v.kolecka; o.auto += v.auto; if (v.auto) o.autoPocet++;
   });
@@ -93,6 +96,7 @@ function nazevTypu(t) { return t.typ === 'region' ? 'Region' : t.typ === 'expres
 function popisTrasy(t) {
   var c = [t.zak + ' zák.'];
   if (n(t.peak)) c.push('PEAK +' + t.peak);
+  if (n(t.bonus)) c.push('bonus +' + t.bonus);
   if (t.typ === 'region' && t.posledni) c.push('poslední kolo');
   if (n(t.dyska)) c.push('dýško ' + t.dyska);
   if (t.pozn) c.push(t.pozn);
@@ -170,7 +174,7 @@ function radekTrasy(t) {
 }
 
 function novyForm() {
-  return { id: null, datum: dnes(), typ: 'city', zak: 0, peak: 0, posledni: false, dyska: '', pozn: '', s: snimekSazeb() };
+  return { id: null, datum: dnes(), typ: 'city', zak: 0, peak: 0, bonus: 0, posledni: false, dyska: '', pozn: '', s: snimekSazeb() };
 }
 
 function vForm() {
@@ -189,6 +193,9 @@ function vForm() {
     '<div class="napoveda">' + kc(s.zakaznik) + ' za zákazníka</div></div>';
   h += '<div class="pole"><span class="lbl">PEAK blok</span><div class="segment" data-pole="peak">' +
     seg('0', String(f.peak), 'Ne') + seg('150', String(f.peak), '+150', true) + seg('300', String(f.peak), '+300', true) + '</div></div>';
+  var bonusSazba = n(s.bonus != null ? s.bonus : nast.bonus);
+  h += '<div class="pole"><span class="lbl">Individuální bonus</span><div class="segment" data-pole="bonus">' +
+    seg('0', n(f.bonus) ? 'x' : '0', 'Ne') + seg('ano', n(f.bonus) ? 'ano' : 'x', '+' + bonusSazba, true) + '</div></div>';
   if (f.typ === 'region') {
     h += '<div class="pole"><span class="lbl">Region v posledním kole (+' + s.posledni + ' Kč)</span><div class="segment" data-pole="posledni">' +
       seg('ne', f.posledni ? 'ano' : 'ne', 'Ne') + seg('ano', f.posledni ? 'ano' : 'ne', 'Ano', true) + '</div></div>';
@@ -221,6 +228,7 @@ function rozpisHTML(t, sDnem) {
   var h = '<div class="r"><span>Základ – ' + nazevTypu(t) + '</span><span class="num">' + kc(v.zaklad) + '</span></div>' +
     '<div class="r"><span>Zákazníci<small>' + n(t.zak) + ' × ' + kc(t.s.zakaznik) + '</small></span><span class="num">' + kc(v.zak) + '</span></div>';
   if (v.peak) h += '<div class="r"><span>PEAK blok</span><span class="num zel">+' + kc(v.peak) + '</span></div>';
+  if (v.bonus) h += '<div class="r"><span>Individuální bonus</span><span class="num zel">+' + kc(v.bonus) + '</span></div>';
   if (v.posl) h += '<div class="r"><span>Region v posledním kole</span><span class="num zel">+' + kc(v.posl) + '</span></div>';
   if (v.dyska) h += '<div class="r"><span>Dýško</span><span class="num">' + kc(v.dyska) + '</span></div>';
   h += '<div class="r sum"><span>Výdělek za trasu</span><span class="num zel">' + kc(v.prijem) + '</span></div>';
@@ -243,7 +251,7 @@ function ulozForm() {
   nactiForm();
   var f = stav.form;
   var t = { id: f.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), datum: f.datum, typ: f.typ, zak: f.zak,
-    peak: n(f.peak), posledni: f.typ === 'region' && !!f.posledni, dyska: Math.max(0, n(f.dyska)), pozn: f.pozn, s: f.s,
+    peak: n(f.peak), bonus: n(f.bonus), posledni: f.typ === 'region' && !!f.posledni, dyska: Math.max(0, n(f.dyska)), pozn: f.pozn, s: f.s,
     vytvoreno: f.vytvoreno || Date.now() };
   var i = trasy.findIndex(function (x) { return x.id === t.id; });
   if (i >= 0) trasy[i] = t; else trasy.push(t);
@@ -322,6 +330,7 @@ function vStatistiky() {
   h += pol('Doručené zásilky', s.zakazniku, s.zakazniku ? s.zak / s.zakazniku : nast.zakaznik, s.zak);
   h += pol('Region v posledním kole', s.poslPocet, s.poslPocet ? s.posl / s.poslPocet : nast.posledni, s.posl);
   h += '<div class="p plus"><span>Odměna za PEAK blok' + (s.peakPocet ? ' <span class="dim">(' + s.peakPocet + '×)</span>' : '') + '</span><span class="vpravo"><b class="num">' + kc(s.peak) + '</b></span></div>';
+  h += '<div class="p plus"><span>Individuální bonus' + (s.bonusPocet ? ' <span class="dim">(' + s.bonusPocet + '×)</span>' : '') + '</span><span class="vpravo"><b class="num">' + kc(s.bonus) + '</b></span></div>';
   h += '<div class="p"><span>Spropitné</span><span class="vpravo"><b class="num">' + kc(s.dyska) + '</b></span></div>';
   h += '<div class="pruh modry"><span>CELKEM</span><span class="num">' + kc(s.prijem) + '</span></div>';
   h += pol('Pronájem vozidla', s.autoPocet, s.autoPocet ? s.auto / s.autoPocet : nast.auto, s.auto, true);
@@ -357,7 +366,7 @@ function vNastaveni() {
   var h = '<h1>Nastavení</h1>';
   h += '<div class="sekce">Výdělek</div><div class="karta">' +
     sazba('city', 'Základ – Ostrava (City)', 'za trasu') + sazba('region', 'Základ – Region', 'za trasu') + sazba('express', 'Základ – Express', 'za trasu') +
-    sazba('zakaznik', 'Zákazník', 'za jednoho') + sazba('posledni', 'Region v posledním kole', 'příplatek') + '</div>';
+    sazba('zakaznik', 'Zákazník', 'za jednoho') + sazba('posledni', 'Region v posledním kole', 'příplatek') + sazba('bonus', 'Individuální bonus', 'za trasu') + '</div>';
   h += '<div class="sekce">Náklady</div><div class="karta">' +
     prep('autoOn', 'Pronajímám auto', kc(nast.auto) + ' za trasu · stejně u Ostravy, Regionu i Expressu') +
     prep('telOn', 'Pronajímám telefon', kc(nast.telefon) + ' za den') +
@@ -392,6 +401,7 @@ obsah.addEventListener('click', function (e) {
     var pole = b.parentNode.dataset.pole, h = b.dataset.hodnota;
     if (pole === 'typ') stav.form.typ = h;
     else if (pole === 'peak') stav.form.peak = Number(h);
+    else if (pole === 'bonus') stav.form.bonus = h === 'ano' ? n(stav.form.s.bonus != null ? stav.form.s.bonus : nast.bonus) : 0;
     else if (pole === 'posledni') stav.form.posledni = h === 'ano';
     var y = window.scrollY; vykresli(); window.scrollTo(0, y); return;
   }
