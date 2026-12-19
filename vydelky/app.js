@@ -204,10 +204,10 @@ function vForm() {
   var bonusSazba = n(s.bonus != null ? s.bonus : nast.bonus);
   h += '<div class="pole"><span class="lbl">Individuální bonus</span><div class="segment" data-pole="bonus">' +
     seg('0', n(f.bonus) ? 'x' : '0', 'Ne') + seg('ano', n(f.bonus) ? 'ano' : 'x', '+' + bonusSazba, true) + '</div></div>';
-  if (f.typ === 'region') {
-    h += '<div class="pole"><span class="lbl">Region v posledním kole (+' + s.posledni + ' Kč)</span><div class="segment" data-pole="posledni">' +
-      seg('ne', f.posledni ? 'ano' : 'ne', 'Ne') + seg('ano', f.posledni ? 'ano' : 'ne', 'Ano', true) + '</div></div>';
-  }
+  var poslAno = f.typ === 'region' && f.posledni ? 'ano' : 'ne';
+  h += '<div class="pole"><span class="lbl">Region v posledním kole (+' + s.posledni + ' Kč)</span><div class="segment" data-pole="posledni">' +
+    seg('ne', poslAno, 'Ne') + seg('ano', poslAno, 'Ano', true) + '</div>' +
+    (f.typ !== 'region' ? '<div class="napoveda">Platí jen pro Region – po zvolení „Ano“ se trasa přepne na Region.</div>' : '') + '</div>';
   h += '<div class="pole"><label for="f-dyska">Dýško (Kč)</label><input type="number" inputmode="numeric" min="0" id="f-dyska" placeholder="0" value="' + esc(f.dyska) + '"></div>';
   h += '<div class="pole" style="margin-bottom:0"><label for="f-pozn">Poznámka</label><input type="text" id="f-pozn" placeholder="nepovinné" value="' + esc(f.pozn) + '"></div>';
   h += '</div>';
@@ -410,10 +410,10 @@ obsah.addEventListener('click', function (e) {
   if ((b = e.target.closest('.segment button'))) {
     nactiForm();
     var pole = b.parentNode.dataset.pole, h = b.dataset.hodnota;
-    if (pole === 'typ') stav.form.typ = h;
+    if (pole === 'typ') { stav.form.typ = h; if (h !== 'region') stav.form.posledni = false; }
     else if (pole === 'peak') stav.form.peak = Number(h);
     else if (pole === 'bonus') stav.form.bonus = h === 'ano' ? n(stav.form.s.bonus != null ? stav.form.s.bonus : nast.bonus) : 0;
-    else if (pole === 'posledni') stav.form.posledni = h === 'ano';
+    else if (pole === 'posledni') { stav.form.posledni = h === 'ano'; if (h === 'ano') stav.form.typ = 'region'; }
     var y = window.scrollY; vykresli(); window.scrollTo(0, y); return;
   }
   if ((b = e.target.closest('[data-krok]'))) {
