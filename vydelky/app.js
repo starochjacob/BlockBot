@@ -524,4 +524,15 @@ function sdilej() {
 }
 
 vykresli();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+if ('serviceWorker' in navigator) {
+  // nová verze: po instalaci nového service workeru se stránka jednou sama obnoví
+  var mělController = !!navigator.serviceWorker.controller, obnoveno = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!mělController || obnoveno) { mělController = true; return; }
+    if (stav.tab === 'pridat' && !stav.ulozena) return; // nepřerušit rozepsanou trasu
+    obnoveno = true; location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); });
+  }).catch(function () {});
+}
