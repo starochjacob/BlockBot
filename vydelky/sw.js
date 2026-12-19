@@ -1,6 +1,6 @@
 // Výdělky – service worker: appka funguje i bez signálu.
-var CACHE = 'vydelky-v8';
-var SOUBORY = ['./', 'index.html', 'app.js?v=8', 'manifest.webmanifest', 'ikona-180.png', 'ikona-192.png', 'ikona-512.png'];
+var CACHE = 'vydelky-v7';
+var SOUBORY = ['./', 'index.html', 'app.js?v=7', 'manifest.webmanifest', 'ikona-180.png', 'ikona-192.png', 'ikona-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SOUBORY); }).then(function () { return self.skipWaiting(); }));
